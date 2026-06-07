@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>幾何大師 · Grid Packing Puzzle</title>
+  <style>
+    :root {
+      --cell: 38px;
+      --page-bg: radial-gradient(circle at top, #4a5f8a, #2d3a55 65%);
+      --panel-bg: linear-gradient(160deg, #5a6d94, #4a5c82);
+      --panel-border: #7a8fb8;
+      --text: #f4f7ff;
+      --muted: #d0daf0;
+      --accent: #7ee8ff;
+      --ok: #8ef5a8;
+      --warn: #ffe08a;
+      --danger: #ff9a92;
+      --board-border: #8aa0c8;
+      --board-bg: #6b7fa8;
+      --cell-bg: #2a3550;
+      --cell-blocked: #1a2030;
+      --tray-bg: rgba(255, 255, 255, 0.14);
+      --tray-border: rgba(255, 255, 255, 0.28);
+      --glow: none;
+      --piece-filter: none;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+      color: var(--text);
+      background: var(--page-bg);
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .shell { width: min(920px, 100%); margin: 0 auto; }
+    .topbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .chip {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .chip b { color: var(--text); }
+    .stars { color: #ffd866; letter-spacing: 1px; }
+
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      box-shadow: var(--glow), 0 10px 30px rgba(0, 0, 0, 0.35);
+      padding: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 12px;
+      background: var(--accent);
+      color: #0d1724;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sub { background: #bac7ea; }
+    .btn-warn { background: var(--warn); }
+    .btn-danger { background: #ffb4ac; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .small { color: var(--muted); font-size: 12px; }
+    .big { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+    .level-select {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(10, minmax(44px, 1fr));
+      gap: 6px;
+    }
+    .level-btn {
+      width: 100%;
+      padding: 6px 0 4px;
+      border-radius: 8px;
+      background: #8aa3d9;
+      color: #0f1a2a;
+      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+    .level-btn .lv-stars { display: block; font-size: 9px; color: #2a4020; margin-top: 2px; }
+    .level-btn.locked { background: #5f6780; color: #d7def0; }
+    .level-btn.locked .lv-stars { color: #aab4cc; }
+    .level-btn.cleared { background: #8ef0a3; }
+
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .style-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .style-grid label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+    select {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(0, 0, 0, 0.28);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .reward-list {
+      list-style: none; padding: 0; margin: 8px 0 0;
+      display: grid; gap: 6px;
+    }
+    .reward-list li {
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 7px;
+    }
+    .log {
+      margin-top: 8px; max-height: 280px; overflow: auto;
+      font-size: 12px; color: #d6e2ff;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px; padding: 8px;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .game-panel { position: relative; }
+    .btn-corner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 30;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .timer-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .timer-bar span { background: rgba(0,0,0,0.18); padding: 4px 8px; border-radius: 6px; }
+    #message { margin-top: 10px; min-height: 34px; color: var(--muted); font-size: 13px; }
+    .play-area {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    #board {
+      position: relative;
+      border: 2px solid var(--board-border);
+      background: var(--board-bg);
+      border-radius: 10px;
+      padding: 4px;
+      display: grid;
+      gap: 1px;
+      width: fit-content;
+      touch-action: none;
+    }
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 6px;
+      background: var(--cell-bg);
+    }
+    .cell.blocked {
+      background: var(--cell-blocked);
+      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35);
+    }
+    .cell.filled { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; }
+    #tray {
+      min-height: 200px;
+      margin-top: 12px;
+      border: 1px solid var(--tray-border);
+      background: var(--tray-bg);
+      border-radius: 10px;
+      padding: 8px;
+      position: relative;
+    }
+    .piece {
+      position: absolute;
+      touch-action: none;
+      cursor: grab;
+      z-index: 5;
+      filter: var(--piece-filter) drop-shadow(0 6px 8px rgba(0,0,0,0.3));
+    }
+    .piece.dragging {
+      cursor: grabbing;
+      z-index: 25;
+    }
+    .piece.selected {
+      z-index: 20;
+      filter: var(--piece-filter) drop-shadow(0 8px 10px rgba(0,0,0,0.4)) brightness(1.1);
+    }
+    .piece-cell {
+      position: absolute;
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 48, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      width: min(420px, 100%);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 22px; }
+    .modal p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .win-stars { font-size: 32px; color: #ffd866; margin: 8px 0; letter-spacing: 4px; }
+
+    .perspective-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .perspective-tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .perspective-tabs button { font-size: 12px; padding: 6px 10px; }
+    .perspective-tabs button.active { background: #ffd866; }
+    .mini-board-wrap { display: flex; justify-content: center; }
+    .mini-board {
+      display: grid;
+      gap: 1px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--board-bg);
+      border: 1px solid var(--board-border);
+    }
+    .mini-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--cell-bg);
+    }
+    .mini-cell.blocked { background: var(--cell-blocked); }
+
+    body.theme-pixel { image-rendering: pixelated; }
+    body.theme-pixel .piece-cell { border-radius: 2px; border-width: 3px; }
+    body.theme-pixel .cell { border-radius: 2px; }
+    body.theme-cyber { animation: cyberPulse 4s ease-in-out infinite; }
+    @keyframes cyberPulse {
+      0%, 100% { filter: hue-rotate(0deg); }
+      50% { filter: hue-rotate(18deg); }
+    }
+    body.theme-obsidian .panel { backdrop-filter: blur(8px); }
+
+    @media (max-width: 980px) {
+      .level-select { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+      .cards { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <span class="chip">金星代幣：<b id="tokenTop">0</b></span>
+      <span class="chip">已通關：<b id="clearTop">0</b>/<b id="totalTop">0</b></span>
+      <span class="chip">目前：第 <b id="currentTop">1</b> 關</span>
+    </div>
+
+    <section id="viewHome" class="view active panel">
+      <h2>幾何大師</h2>
+      <p class="small">2D 網格收納拼圖 — 輕觸旋轉、長按拖曳。共 30 關，由 3×4 逐步擴展至 7×6，後期加入障壁格與同色連通限制。</p>
+      <div class="home-grid">
+        <div>
+          <div class="cards">
+            <div class="card"><div class="small">金星代幣</div><div class="big" id="homeToken">0</div></div>
+            <div class="card"><div class="small">可進行關卡</div><div class="big" id="homeUnlock">1</div></div>
+            <div class="card"><div class="small">通關率</div><div class="big" id="homeRate">0%</div></div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnStart">查看關卡列表</button>
+            <button id="btnContinue" class="btn-sub">前往目前關卡</button>
+            <button id="btnToShop" class="btn-sub">外觀工坊</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="small">選擇關卡（至少一星解鎖下一關）</div>
+          <div id="levelSelect" class="level-select"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewShop" class="view panel">
+      <h2>外觀工坊 & 抽獎</h2>
+      <div class="shop-layout">
+        <div class="card">
+          <div class="small">抽獎池（每次 5 金星）</div>
+          <p class="small">可獲得積木配色、背景主題、音效包。</p>
+          <button id="btnGacha" class="btn-danger">抽獎</button>
+          <button id="btnShopBack" class="btn-sub" style="margin-left:8px;">回主畫面</button>
+          <div class="small" id="shopMsg" style="margin-top:8px;"></div>
+          <div class="style-grid">
+            <label>積木配色
+              <select id="selPieceColor"></select>
+            </label>
+            <label>背景主題
+              <select id="selBgTheme"></select>
+            </label>
+            <label>音效包
+              <select id="selSfx"></select>
+            </label>
+          </div>
+          <button id="btnApplyStyle" class="btn-sub" style="margin-top:8px;">套用目前選擇</button>
+          <ul class="reward-list" id="rewardList"><li>尚未獲得獎勵</li></ul>
+        </div>
+        <div class="card">
+          <div class="small">紀錄</div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewGame" class="view panel game-panel">
+      <button id="btnBackHome" class="btn-corner" type="button">回主畫面</button>
+      <h2 style="margin:0 0 6px; padding-right:88px;">關卡</h2>
+      <p class="small" style="margin:0 0 10px;">輕觸/點擊：90° 旋轉 · 長按拖曳：移動積木</p>
+      <div class="game-layout">
+        <div class="cards">
+          <div class="card"><div class="small">目前關卡</div><div class="big" id="levelNow">1</div></div>
+          <div class="card"><div class="small">填滿</div><div class="big" id="fillNow">0/0</div></div>
+          <div class="card"><div class="small">代幣</div><div class="big" id="tokenNow">0</div></div>
+        </div>
+        <div class="timer-bar">
+          <span>⏱ 耗時：<b id="timerNow">0.0s</b></span>
+          <span>⭐⭐⭐ ≤ <b id="goldTime">0s</b></span>
+          <span>⭐⭐ ≤ <b id="silverTime">0s</b></span>
+          <span>⭐ ≤ <b id="bronzeTime">0s</b></span>
+          <span>最佳：<b id="bestRecord">—</b></span>
+        </div>
+        <div class="controls">
+          <button id="btnRotate" class="btn-sub">旋轉選取積木</button>
+          <button id="btnRestart" class="btn-sub">重置本關</button>
+          <button id="btnHint" class="btn-warn">提示 (-3)</button>
+        </div>
+        <div class="small" id="goalText">目標：完整填滿有效格</div>
+        <div id="playArea" class="play-area">
+          <div id="board"></div>
+          <div class="small">托盤</div>
+          <div id="tray"></div>
+        </div>
+        <div id="message"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="winModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="winTitle">
+      <h3 id="winTitle">恭喜過關！</h3>
+      <div class="win-stars" id="winStars">★★★</div>
+      <p id="winText">你已完成本關。</p>
+      <div class="perspective-panel" id="perspectivePanel">
+        <p class="small" style="margin-bottom:8px;">透視復盤 — 切換不同解法</p>
+        <div class="perspective-tabs" id="solutionTabs"></div>
+        <div class="mini-board-wrap"><div class="mini-board" id="miniBoard"></div></div>
+      </div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button id="btnModalNext" type="button">下一關</button>
+        <button id="btnModalRetry" class="btn-sub" type="button">再玩一次</button>
+        <button id="btnModalHome" class="btn-sub" type="button">回主畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CELL = 40;
+    const TOKEN_PER_CLEAR = 8;
+    const HINT_COST = 3;
+    const GACHA_COST = 5;
+    const LEVEL_COUNT = 30;
+    const SAVE_KEY = "geometry-master-v1";
+    const TAP_MS = 280;
+    const TAP_MOVE_PX = 10;
+
+    const gachaPool = [
+      { type: "積木配色", name: "奶油黃", weight: 18, unlock: { pieceColor: "#ffd670" } },
+      { type: "積木配色", name: "薄荷綠", weight: 16, unlock: { pieceColor: "#98f5e1" } },
+      { type: "積木配色", name: "珊瑚粉", weight: 14, unlock: { pieceColor: "#ff9aab" } },
+      { type: "積木配色", name: "薰衣草", weight: 12, unlock: { pieceColor: "#c4a8ff" } },
+      { type: "背景主題", name: "夜藍", weight: 10, unlock: { bgTheme: "night" } },
+      { type: "背景主題", name: "晨曦", weight: 10, unlock: { bgTheme: "dawn" } },
+      { type: "背景主題", name: "8-Bit 像素", weight: 8, unlock: { bgTheme: "pixel" } },
+      { type: "背景主題", name: "賽博霓虹", weight: 7, unlock: { bgTheme: "cyber" } },
+      { type: "背景主題", name: "深海黑曜", weight: 6, unlock: { bgTheme: "obsidian" } },
+      { type: "音效包", name: "木質落子", weight: 5, unlock: { sfx: "wood" } },
+      { type: "音效包", name: "電子落子", weight: 4, unlock: { sfx: "electro" } },
+      { type: "音效包", name: "鋼琴心流", weight: 3, unlock: { sfx: "piano" } }
+    ];
+
+    const themes = {
+      default: {
+        pageBg: "radial-gradient(circle at top, #5b72a8, #3d4f75 65%)",
+        panelBg: "linear-gradient(160deg, #6a7faa, #5a6f98)",
+        panelBorder: "#8ea4cc",
+        boardBorder: "#9eb4dc",
+        boardBg: "#7a90bc",
+        cellBg: "#334060",
+        cellBlocked: "#1a2030",
+        trayBg: "rgba(255, 255, 255, 0.16)",
+        trayBorder: "rgba(255, 255, 255, 0.32)",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
+      },
+      night: {
+        pageBg: "radial-gradient(circle at top, #4a5a9a, #2e3a68 65%)",
+        panelBg: "linear-gradient(160deg, #5d6ea8, #4a5a90)",
+        panelBorder: "#8a9ed4",
+        boardBorder: "#9aacd8",
+        boardBg: "#6e82b8",
+        cellBg: "#2a3458",
+        cellBlocked: "#121828",
+        trayBg: "rgba(180, 200, 255, 0.14)",
+        trayBorder: "rgba(200, 220, 255, 0.3)",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
+      },
+      dawn: {
+        pageBg: "radial-gradient(circle at top, #ffd9a8, #f5c4a0 55%)",
+        panelBg: "linear-gradient(160deg, #fff0dc, #ffe4c8)",
+        panelBorder: "#e8c8a0",
+        boardBorder: "#d8b890",
+        boardBg: "#f0dcc0",
+        cellBg: "#c8a878",
+        cellBlocked: "#8a6848",
+        trayBg: "rgba(255, 255, 255, 0.45)",
+        trayBorder: "rgba(180, 140, 90, 0.35)",
+        text: "#3d3028",
+        muted: "#6a5848",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
+      },
+      pixel: {
+        pageBg: "repeating-linear-gradient(0deg, #2a2a4a 0 2px, #222240 2px 4px)",
+        panelBg: "linear-gradient(160deg, #4a4a78, #383868)",
+        panelBorder: "#8888cc",
+        boardBorder: "#aaaaff",
+        boardBg: "#555588",
+        cellBg: "#333355",
+        cellBlocked: "#111122",
+        trayBg: "rgba(255, 255, 255, 0.1)",
+        trayBorder: "rgba(200, 200, 255, 0.25)",
+        glow: "0 0 0 3px #000",
+        pieceFilter: "contrast(1.2)",
+        bodyClass: "theme-pixel"
+      },
+      cyber: {
+        pageBg: "radial-gradient(circle at 20% 0%, #ff00aa33, transparent 40%), radial-gradient(circle at 80% 100%, #00ffff33, transparent 40%), #120820",
+        panelBg: "linear-gradient(160deg, rgba(80,20,120,0.85), rgba(20,10,60,0.9))",
+        panelBorder: "#ff44cc",
+        boardBorder: "#00eeff",
+        boardBg: "rgba(30,10,50,0.8)",
+        cellBg: "#1a0830",
+        cellBlocked: "#050010",
+        trayBg: "rgba(255, 0, 200, 0.08)",
+        trayBorder: "rgba(0, 255, 255, 0.35)",
+        glow: "0 0 20px rgba(255,0,200,0.4), 0 0 40px rgba(0,255,255,0.15)",
+        pieceFilter: "saturate(1.5) brightness(1.15)",
+        bodyClass: "theme-cyber"
+      },
+      obsidian: {
+        pageBg: "radial-gradient(ellipse at top, #3a4555, #1a2028 70%)",
+        panelBg: "linear-gradient(160deg, rgba(60,70,85,0.55), rgba(30,35,45,0.65))",
+        panelBorder: "rgba(180,200,220,0.35)",
+        boardBorder: "rgba(200,220,240,0.4)",
+        boardBg: "rgba(50,60,75,0.5)",
+        cellBg: "rgba(25,30,40,0.7)",
+        cellBlocked: "rgba(10,12,18,0.9)",
+        trayBg: "rgba(255,255,255,0.06)",
+        trayBorder: "rgba(255,255,255,0.15)",
+        glow: "0 8px 32px rgba(0,0,0,0.5)",
+        pieceFilter: "brightness(1.05)",
+        bodyClass: "theme-obsidian"
+      }
+    };
+
+    const shapePool = {
+      1: [[[0, 0]]],
+      2: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]],
+      3: [
+        [[0, 0], [1, 0], [2, 0]],
+        [[0, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [0, 1]],
+        [[0, 0], [1, 0], [1, 1]]
+      ],
+      4: [
+        [[0, 0], [1, 0], [2, 0], [3, 0]],
+        [[0, 0], [0, 1], [0, 2], [0, 3]],
+        [[0, 0], [1, 0], [0, 1], [1, 1]],
+        [[0, 0], [1, 0], [2, 0], [0, 1]],
+        [[0, 0], [1, 0], [2, 0], [2, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1]],
+        [[0, 0], [1, 0], [1, 1], [2, 1]]
+      ],
+      5: [
+        [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1]],
+        [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1]]
+      ]
+    };
+
+    const PIECE_PALETTE = ["#7cb8ff", "#8ef5a8", "#ffd866", "#ff9aab", "#c4a8ff", "#98f5e1"];
+
+    const state = {
+      tokens: 10,
+      levelIndex: 0,
+      solved: new Set(),
+      levelRecords: {},
+      maxUnlocked: 0,
+      unlockedRewards: [],
+      unlockedStyles: {
+        pieceColor: [{ id: "default", name: "預設藍", value: "#7cb8ff" }],
+        bgTheme: [{ id: "default", name: "經典藍", value: "default" }],
+        sfx: [{ id: "none", name: "靜音", value: "none" }]
+      },
+      activeStyle: { pieceColor: "#7cb8ff", bgTheme: "default", sfx: "none" },
+      levels: [],
+      pieces: [],
+      selectedPieceId: null,
+      dragging: null,
+      levelStartMs: null,
+      timerInterval: null,
+      perspectiveSolutionIdx: 0
+    };
+
+    const ids = {
+      tokenTop: document.getElementById("tokenTop"),
+      clearTop: document.getElementById("clearTop"),
+      totalTop: document.getElementById("totalTop"),
+      currentTop: document.getElementById("currentTop"),
+      homeToken: document.getElementById("homeToken"),
+      homeUnlock: document.getElementById("homeUnlock"),
+      homeRate: document.getElementById("homeRate"),
+      levelSelect: document.getElementById("levelSelect"),
+      rewardList: document.getElementById("rewardList"),
+      shopMsg: document.getElementById("shopMsg"),
+      log: document.getElementById("log"),
+      playArea: document.getElementById("playArea"),
+      board: document.getElementById("board"),
+      tray: document.getElementById("tray"),
+      winModal: document.getElementById("winModal"),
+      winText: document.getElementById("winText"),
+      winStars: document.getElementById("winStars"),
+      levelNow: document.getElementById("levelNow"),
+      fillNow: document.getElementById("fillNow"),
+      tokenNow: document.getElementById("tokenNow"),
+      goalText: document.getElementById("goalText"),
+      message: document.getElementById("message"),
+      viewHome: document.getElementById("viewHome"),
+      viewShop: document.getElementById("viewShop"),
+      viewGame: document.getElementById("viewGame"),
+      timerNow: document.getElementById("timerNow"),
+      goldTime: document.getElementById("goldTime"),
+      silverTime: document.getElementById("silverTime"),
+      bronzeTime: document.getElementById("bronzeTime"),
+      bestRecord: document.getElementById("bestRecord"),
+      solutionTabs: document.getElementById("solutionTabs"),
+      miniBoard: document.getElementById("miniBoard")
+    };
+
+    /* ── Audio Synth ── */
+    const audio = {
+      ctx: null,
+      ensure() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === "suspended") this.ctx.resume();
+        return this.ctx;
+      },
+      tone(freq, type, dur, vol, when) {
+        const ctx = this.ensure();
+        const t = when ?? ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      },
+      rotate() {
+        if (state.activeStyle.sfx === "none") return;
+        const notes = [523, 587, 659, 698];
+        const n = notes[Math.floor(Math.random() * notes.length)];
+        if (state.activeStyle.sfx === "piano") this.tone(n, "sine", 0.18, 0.08);
+        else if (state.activeStyle.sfx === "wood") this.tone(n * 0.85, "triangle", 0.1, 0.06);
+        else this.tone(n * 1.2, "square", 0.08, 0.04);
+      },
+      place() {
+        if (state.activeStyle.sfx === "none") return;
+        const ctx = this.ensure();
+        const t = ctx.currentTime;
+        if (state.activeStyle.sfx === "piano") {
+          [261, 329, 392].forEach((f, i) => this.tone(f, "sine", 0.35, 0.05, t + i * 0.06));
+        } else if (state.activeStyle.sfx === "wood") {
+          this.tone(220, "triangle", 0.12, 0.07);
+        } else {
+          this.tone(430, "square", 0.08, 0.05);
+        }
+      },
+      win() {
+        if (state.activeStyle.sfx === "none") return;
+        const ctx = this.ensure();
+        const t = ctx.currentTime;
+        [[261, 0], [329, 0.12], [392, 0.24], [523, 0.36]].forEach(([f, off]) =>
+          this.tone(f, "sine", 0.5, 0.06, t + off)
+        );
+      }
+    };
+
+    /* ── Geometry helpers ── */
+    function clone(cells) { return cells.map(([x, y]) => [x, y]); }
+    function normalize(cells) {
+      let minX = Infinity, minY = Infinity;
+      for (const [x, y] of cells) { minX = Math.min(minX, x); minY = Math.min(minY, y); }
+      return cells.map(([x, y]) => [x - minX, y - minY]);
+    }
+    function bounds(cells) {
+      let maxX = 0, maxY = 0;
+      for (const [x, y] of cells) { maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+      return { w: maxX + 1, h: maxY + 1 };
+    }
+    function rotate90(cells) { return normalize(cells.map(([x, y]) => [y, -x])); }
+    function placeCells(cells, ox, oy) { return cells.map(([x, y]) => [x + ox, y + oy]); }
+    function hashCells(cells) {
+      return normalize(cells).slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([x, y]) => `${x},${y}`).join("|");
+    }
+    function allRotations(base) {
+      const out = [];
+      let cur = clone(base);
+      for (let r = 0; r < 4; r++) {
+        if (r > 0) cur = rotate90(cur);
+        const key = hashCells(cur);
+        if (!out.some((o) => o.key === key)) out.push({ shape: clone(cur), key });
+      }
+      return out;
+    }
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function buildDifficulty(i) {
+      if (i < 6) return { w: 4, h: 3, holes: 0, minSize: 3, maxSize: 4, noSmall: true, colorGroups: false };
+      if (i < 12) return { w: 5, h: 4, holes: 0, minSize: 3, maxSize: 4, noSmall: true, colorGroups: false };
+      if (i < 18) return { w: 6, h: 5, holes: 1, minSize: 2, maxSize: 4, noSmall: false, colorGroups: false };
+      if (i < 24) return { w: 6, h: 6, holes: 2, minSize: 2, maxSize: 4, noSmall: false, colorGroups: false };
+      return { w: 7, h: 6, holes: 3, minSize: 2, maxSize: 5, noSmall: false, colorGroups: true };
+    }
+
+    function getTimeThresholds(levelIndex, validCells) {
+      const base = Math.max(15, validCells * 2.8);
+      const scale = 1 + levelIndex * 0.015;
+      return {
+        gold: +(base * 0.55 * scale).toFixed(1),
+        silver: +(base * 1.0 * scale).toFixed(1),
+        bronze: +(base * 1.8 * scale).toFixed(1)
+      };
+    }
+
+    function calcStars(elapsed, thresholds) {
+      if (elapsed <= thresholds.gold) return 3;
+      if (elapsed <= thresholds.silver) return 2;
+      return 1;
+    }
+
+    function starsText(n) {
+      return "★".repeat(n) + "☆".repeat(3 - n);
+    }
+
+    /* ── Level generation ── */
+    function createMask(w, h, holes, rng) {
+      const grid = Array.from({ length: h }, () => Array.from({ length: w }, () => 1));
+      let placed = 0;
+      let guard = 0;
+      while (placed < holes && guard++ < 200) {
+        const x = Math.floor(rng() * w);
+        const y = Math.floor(rng() * h);
+        if (grid[y][x] === 0) continue;
+        const neighbors = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([nx,ny]) =>
+          nx >= 0 && ny >= 0 && nx < w && ny < h && grid[ny][nx] === 1
+        ).length;
+        if (neighbors < 2) continue;
+        grid[y][x] = 0;
+        placed++;
+      }
+      return grid;
+    }
+
+    function canFit(mask, used, shape, ox, oy) {
+      const h = mask.length, w = mask[0].length;
+      for (const [x, y] of shape) {
+        const gx = ox + x, gy = oy + y;
+        if (gx < 0 || gy < 0 || gx >= w || gy >= h) return false;
+        if (mask[gy][gx] === 0 || used[gy][gx]) return false;
+      }
+      return true;
+    }
+
+    function solutionKey(solution) {
+      return solution.slice().sort((a, b) => a.pieceId - b.pieceId)
+        .map((s) => `${s.pieceId}@${s.x},${s.y}:${hashCells(s.cells)}`).join(";");
+    }
+
+    function findExtraSolutions(level, primary, maxCount) {
+      const solutions = [primary];
+      const keys = new Set([solutionKey(primary)]);
+      if (level.pieces.length > 9) return solutions;
+      const mask = level.grid.map((row) => row.split("").map((c) => c === "1" ? 1 : 0));
+      const h = mask.length, w = mask[0].length;
+      const pieceShapes = level.pieces.map((p) => allRotations(p));
+      let steps = 0;
+      const STEP_LIMIT = 12000;
+
+      function backtrack(idx, used, partial) {
+        if (solutions.length >= maxCount || steps++ > STEP_LIMIT) return;
+        if (idx === level.pieces.length) {
+          const key = solutionKey(partial);
+          if (!keys.has(key)) {
+            keys.add(key);
+            solutions.push(partial.map((s) => ({ ...s, cells: clone(s.cells) })));
+          }
+          return;
+        }
+        for (const rot of pieceShapes[idx]) {
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (!canFit(mask, used, rot.shape, x, y)) continue;
+              const globalCells = placeCells(rot.shape, x, y);
+              for (const [cx, cy] of globalCells) used[cy][cx] = true;
+              partial.push({ pieceId: idx, x, y, cells: normalize(globalCells) });
+              backtrack(idx + 1, used, partial);
+              partial.pop();
+              for (const [cx, cy] of globalCells) used[cy][cx] = false;
+              if (solutions.length >= maxCount || steps > STEP_LIMIT) return;
+            }
+          }
+        }
+      }
+
+      const used = Array.from({ length: h }, () => Array.from({ length: w }, () => false));
+      backtrack(0, used, []);
+      return solutions;
+    }
+
+    function assignColorGroups(pieceCount, rng) {
+      const groups = [];
+      if (pieceCount <= 4) {
+        for (let i = 0; i < pieceCount; i++) groups.push(i % 2);
+      } else {
+        const groupCount = 3;
+        for (let i = 0; i < pieceCount; i++) groups.push(Math.floor(rng() * groupCount));
+        for (let g = 0; g < 3; g++) {
+          if (!groups.includes(g)) groups[Math.floor(rng() * pieceCount)] = g;
+        }
+      }
+      return groups;
+    }
+
+    function generateLevel(levelIndex) {
+      const diff = buildDifficulty(levelIndex);
+      const rng = seededRandom(10000 + levelIndex * 7919);
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const mask = createMask(diff.w, diff.h, diff.holes, rng);
+        const used = Array.from({ length: diff.h }, () => Array.from({ length: diff.w }, () => false));
+        const pieces = [];
+        const solution = [];
+        const openCells = [];
+        for (let y = 0; y < diff.h; y++) {
+          for (let x = 0; x < diff.w; x++) if (mask[y][x] === 1) openCells.push([x, y]);
+        }
+
+        for (let step = 0; step < openCells.length * 10; step++) {
+          let seed = null;
+          for (const [x, y] of openCells) {
+            if (!used[y][x]) { seed = [x, y]; break; }
+          }
+          if (!seed) break;
+          const remain = openCells.filter(([x, y]) => !used[y][x]).length;
+          let options = [];
+          const maxTry = Math.min(diff.maxSize, remain);
+          const minTry = Math.min(diff.minSize, maxTry);
+          for (let s = maxTry; s >= minTry; s--) {
+            if (!shapePool[s]) continue;
+            for (const base of shapePool[s]) {
+              for (const opt of allRotations(base)) options.push(opt);
+            }
+          }
+          options.sort(() => rng() - 0.5);
+          let placed = false;
+          for (const opt of options) {
+            for (const [bx, by] of opt.shape) {
+              const ox = seed[0] - bx;
+              const oy = seed[1] - by;
+              if (!canFit(mask, used, opt.shape, ox, oy)) continue;
+              const globalCells = placeCells(opt.shape, ox, oy);
+              for (const [x, y] of globalCells) used[y][x] = true;
+              const local = normalize(globalCells);
+              pieces.push(local);
+              solution.push({ pieceId: pieces.length - 1, x: ox, y: oy, cells: local });
+              placed = true;
+              break;
+            }
+            if (placed) break;
+          }
+          if (!placed) break;
+        }
+
+        const allCovered = openCells.every(([x, y]) => used[y][x]);
+        if (!allCovered) continue;
+        if (diff.noSmall && pieces.some((p) => p.length <= 2)) continue;
+
+        const grid = mask.map((row) => row.map((v) => (v ? "1" : "0")).join(""));
+        const thresholds = getTimeThresholds(levelIndex, openCells.length);
+        const colorGroups = diff.colorGroups ? assignColorGroups(pieces.length, rng) : null;
+        const level = {
+          name: `第 ${levelIndex + 1} 關`,
+          grid,
+          pieces,
+          solution,
+          thresholds,
+          colorGroups,
+          solutions: []
+        };
+        level.solutions = findExtraSolutions(level, solution, 3);
+        return level;
+      }
+
+      return {
+        name: `第 ${levelIndex + 1} 關`,
+        grid: ["1111", "1111", "1111"],
+        pieces: [[[0,0],[1,0],[2,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[0,1]], [[0,0],[1,0],[1,1]]],
+        solution: [
+          { pieceId: 0, x: 0, y: 0, cells: [[0,0],[1,0],[2,0]] },
+          { pieceId: 1, x: 3, y: 0, cells: [[0,0],[0,1],[0,2]] },
+          { pieceId: 2, x: 0, y: 1, cells: [[0,0],[1,0],[0,1]] },
+          { pieceId: 3, x: 1, y: 1, cells: [[0,0],[1,0],[0,1],[1,1]] }
+        ],
+        thresholds: getTimeThresholds(levelIndex, 12),
+        colorGroups: null,
+        solutions: []
+      };
+    }
+
+    function generateCampaign() {
+      const levels = [];
+      for (let i = 0; i < LEVEL_COUNT; i++) levels.push(generateLevel(i));
+      return levels;
+    }
+
+    /* ── Persistence ── */
+    function saveGame() {
+      const data = {
+        tokens: state.tokens,
+        levelIndex: state.levelIndex,
+        solved: [...state.solved],
+        maxUnlocked: state.maxUnlocked,
+        levelRecords: state.levelRecords,
+        unlockedRewards: state.unlockedRewards,
+        unlockedStyles: state.unlockedStyles,
+        activeStyle: state.activeStyle
+      };
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.tokens === "number") state.tokens = data.tokens;
+        if (typeof data.levelIndex === "number") state.levelIndex = data.levelIndex;
+        if (Array.isArray(data.solved)) state.solved = new Set(data.solved);
+        if (typeof data.maxUnlocked === "number") state.maxUnlocked = data.maxUnlocked;
+        if (data.levelRecords) state.levelRecords = data.levelRecords;
+        if (Array.isArray(data.unlockedRewards)) state.unlockedRewards = data.unlockedRewards;
+        if (data.unlockedStyles) state.unlockedStyles = data.unlockedStyles;
+        if (data.activeStyle) state.activeStyle = data.activeStyle;
+      } catch (_) {}
+    }
+
+    /* ── UI ── */
+    function showView(name) {
+      ids.viewHome.classList.toggle("active", name === "home");
+      ids.viewShop.classList.toggle("active", name === "shop");
+      ids.viewGame.classList.toggle("active", name === "game");
+    }
+
+    function log(text) {
+      const line = document.createElement("div");
+      line.textContent = `• ${text}`;
+      ids.log.prepend(line);
+    }
+
+    function setMessage(text, type = "normal") {
+      ids.message.textContent = text;
+      ids.message.style.color = type === "ok" ? "var(--ok)" : type === "warn" ? "var(--warn)" : type === "danger" ? "var(--danger)" : "var(--muted)";
+    }
+
+    function applyTheme() {
+      const key = state.activeStyle.bgTheme in themes ? state.activeStyle.bgTheme : "default";
+      const t = themes[key];
+      const root = document.documentElement;
+      root.style.setProperty("--page-bg", t.pageBg);
+      root.style.setProperty("--panel-bg", t.panelBg);
+      root.style.setProperty("--panel-border", t.panelBorder);
+      root.style.setProperty("--board-border", t.boardBorder);
+      root.style.setProperty("--board-bg", t.boardBg);
+      root.style.setProperty("--cell-bg", t.cellBg);
+      root.style.setProperty("--cell-blocked", t.cellBlocked);
+      root.style.setProperty("--tray-bg", t.trayBg);
+      root.style.setProperty("--tray-border", t.trayBorder);
+      root.style.setProperty("--glow", t.glow);
+      root.style.setProperty("--piece-filter", t.pieceFilter);
+      root.style.setProperty("--text", t.text || "#f4f7ff");
+      root.style.setProperty("--muted", t.muted || "#d0daf0");
+      document.body.style.background = t.pageBg;
+      document.body.className = t.bodyClass || "";
+    }
+
+    function updateTop() {
+      const unlock = state.maxUnlocked + 1;
+      const rate = Math.floor((state.solved.size / state.levels.length) * 100);
+      ids.tokenTop.textContent = String(state.tokens);
+      ids.clearTop.textContent = String(state.solved.size);
+      ids.totalTop.textContent = String(state.levels.length);
+      ids.currentTop.textContent = String(state.levelIndex + 1);
+      ids.homeToken.textContent = String(state.tokens);
+      ids.homeUnlock.textContent = String(Math.min(state.levels.length, unlock));
+      ids.homeRate.textContent = `${rate}%`;
+      ids.tokenNow.textContent = String(state.tokens);
+      ids.levelNow.textContent = String(state.levelIndex + 1);
+      applyTheme();
+      renderRewards();
+      renderLevelButtons();
+      document.getElementById("btnHint").disabled = state.tokens < HINT_COST;
+      document.getElementById("btnGacha").disabled = state.tokens < GACHA_COST;
+      saveGame();
+    }
+
+    function renderRewards() {
+      ids.rewardList.innerHTML = "";
+      if (state.unlockedRewards.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "尚未獲得獎勵";
+        ids.rewardList.appendChild(li);
+        return;
+      }
+      for (const reward of state.unlockedRewards) {
+        const li = document.createElement("li");
+        li.textContent = `${reward.type}：${reward.name}`;
+        ids.rewardList.appendChild(li);
+      }
+      renderStyleSelectors();
+    }
+
+    function renderStyleSelectors() {
+      const fillSelect = (el, list, activeValue) => {
+        el.innerHTML = "";
+        for (const item of list) {
+          const op = document.createElement("option");
+          op.value = item.value;
+          op.textContent = item.name;
+          if (item.value === activeValue) op.selected = true;
+          el.appendChild(op);
+        }
+      };
+      fillSelect(document.getElementById("selPieceColor"), state.unlockedStyles.pieceColor, state.activeStyle.pieceColor);
+      fillSelect(document.getElementById("selBgTheme"), state.unlockedStyles.bgTheme, state.activeStyle.bgTheme);
+      fillSelect(document.getElementById("selSfx"), state.unlockedStyles.sfx, state.activeStyle.sfx);
+    }
+
+    function renderLevelButtons() {
+      ids.levelSelect.innerHTML = "";
+      const unlock = state.maxUnlocked + 1;
+      for (let i = 0; i < state.levels.length; i++) {
+        const btn = document.createElement("button");
+        btn.className = "level-btn";
+        btn.innerHTML = `${i + 1}<span class="lv-stars">${state.levelRecords[i] ? starsText(state.levelRecords[i].bestStars) : ""}</span>`;
+        if (state.solved.has(i)) btn.classList.add("cleared");
+        if (i >= unlock) {
+          btn.classList.add("locked");
+          btn.disabled = true;
+        } else {
+          btn.addEventListener("click", () => {
+            state.levelIndex = i;
+            startLevel();
+            showView("game");
+          });
+        }
+        ids.levelSelect.appendChild(btn);
+      }
+    }
+
+    function currentLevel() { return state.levels[state.levelIndex]; }
+
+    function getElapsedSec() {
+      if (!state.levelStartMs) return 0;
+      return (performance.now() - state.levelStartMs) / 1000;
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.levelStartMs = performance.now();
+      const level = currentLevel();
+      ids.goldTime.textContent = `${level.thresholds.gold}s`;
+      ids.silverTime.textContent = `${level.thresholds.silver}s`;
+      ids.bronzeTime.textContent = `${level.thresholds.bronze}s`;
+      const rec = state.levelRecords[state.levelIndex];
+      ids.bestRecord.textContent = rec ? `${rec.bestTime.toFixed(1)}s ${starsText(rec.bestStars)}` : "—";
+      state.timerInterval = setInterval(() => {
+        ids.timerNow.textContent = `${getElapsedSec().toFixed(1)}s`;
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function buildBoard() {
+      const level = currentLevel();
+      const rows = level.grid.length;
+      const cols = level.grid[0].length;
+      ids.board.innerHTML = "";
+      ids.board.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
+      ids.board.style.gridTemplateRows = `repeat(${rows}, var(--cell))`;
+      let goal = `目標：${level.name} — 100% 填滿有效格`;
+      if (level.colorGroups) goal += " · 同色積木須邊緣相連";
+      ids.goalText.textContent = goal;
+      let target = 0;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.x = String(x);
+          cell.dataset.y = String(y);
+          if (level.grid[y][x] !== "1") cell.classList.add("blocked");
+          else target++;
+          ids.board.appendChild(cell);
+        }
+      }
+      ids.board.dataset.target = String(target);
+    }
+
+    function pieceColor(piece) {
+      if (currentLevel().colorGroups) {
+        return PIECE_PALETTE[currentLevel().colorGroups[piece.id] % PIECE_PALETTE.length];
+      }
+      return state.activeStyle.pieceColor;
+    }
+
+    function pieceById(id) { return state.pieces.find((p) => p.id === id); }
+
+    function renderPiece(piece) {
+      const old = document.getElementById(`piece-${piece.id}`);
+      if (old) old.remove();
+      const el = document.createElement("div");
+      el.id = `piece-${piece.id}`;
+      el.className = "piece";
+      if (state.dragging && state.dragging.id === piece.id) el.classList.add("dragging");
+      if (state.selectedPieceId === piece.id) el.classList.add("selected");
+      el.dataset.id = String(piece.id);
+      const b = bounds(piece.cells);
+      el.style.width = `${b.w * CELL}px`;
+      el.style.height = `${b.h * CELL}px`;
+      el.style.left = `${piece.pixelX}px`;
+      el.style.top = `${piece.pixelY}px`;
+      const color = pieceColor(piece);
+      for (const [x, y] of piece.cells) {
+        const c = document.createElement("div");
+        c.className = "piece-cell";
+        c.style.left = `${x * CELL}px`;
+        c.style.top = `${y * CELL}px`;
+        c.style.background = color;
+        el.appendChild(c);
+      }
+      el.addEventListener("pointerdown", onPieceDown);
+      ids.playArea.appendChild(el);
+    }
+
+    function getTrayOrigin() {
+      const play = ids.playArea.getBoundingClientRect();
+      const tray = ids.tray.getBoundingClientRect();
+      return { x: tray.left - play.left + 8, y: tray.top - play.top + 8 };
+    }
+
+    function relayoutUnplacedPieces() {
+      const origin = getTrayOrigin();
+      const trayW = Math.max(200, ids.tray.clientWidth - 16);
+      let tx = 0, ty = 0;
+      let maxY = 120;
+      for (const p of state.pieces) {
+        if (p.placed) continue;
+        const b = bounds(p.cells);
+        if (tx + b.w * CELL > trayW) { tx = 0; ty += 100; }
+        p.traySlot = { tx, ty };
+        p.pixelX = origin.x + tx;
+        p.pixelY = origin.y + ty;
+        tx += b.w * CELL + 12;
+        maxY = Math.max(maxY, ty + b.h * CELL + 24);
+      }
+      ids.tray.style.minHeight = `${maxY}px`;
+    }
+
+    function buildPieces() {
+      state.pieces = [];
+      const level = currentLevel();
+      for (let i = 0; i < level.pieces.length; i++) {
+        state.pieces.push({
+          id: i,
+          cells: normalize(clone(level.pieces[i])),
+          traySlot: { tx: 0, ty: 0 },
+          pixelX: 0,
+          pixelY: 0,
+          placed: false,
+          boardPos: null
+        });
+      }
+      relayoutUnplacedPieces();
+      for (const p of state.pieces) renderPiece(p);
+      updateFill();
+    }
+
+    /* ── Pointer interaction ── */
+    function onPieceDown(e) {
+      e.preventDefault();
+      const id = Number(e.currentTarget.dataset.id);
+      const p = pieceById(id);
+      if (!p) return;
+      state.selectedPieceId = id;
+      const rect = ids.playArea.getBoundingClientRect();
+      state.dragging = {
+        id,
+        ox: e.clientX - rect.left - p.pixelX,
+        oy: e.clientY - rect.top - p.pixelY,
+        startX: e.clientX,
+        startY: e.clientY,
+        startMs: performance.now(),
+        moved: false,
+        pointerId: e.pointerId
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      document.getElementById("btnRotate").disabled = false;
+      for (const each of state.pieces) renderPiece(each);
+    }
+
+    function pointerMove(e) {
+      if (!state.dragging || e.pointerId !== state.dragging.pointerId) return;
+      const dx = e.clientX - state.dragging.startX;
+      const dy = e.clientY - state.dragging.startY;
+      if (Math.hypot(dx, dy) > TAP_MOVE_PX) state.dragging.moved = true;
+      if (!state.dragging.moved) return;
+      const p = pieceById(state.dragging.id);
+      if (!p) return;
+      const rect = ids.playArea.getBoundingClientRect();
+      p.pixelX = e.clientX - rect.left - state.dragging.ox;
+      p.pixelY = e.clientY - rect.top - state.dragging.oy;
+      if (p.placed) { p.placed = false; p.boardPos = null; updateFill(); }
+      renderPiece(p);
+    }
+
+    function validPlacement(piece, gx, gy) {
+      const level = currentLevel();
+      const h = level.grid.length, w = level.grid[0].length;
+      const local = placeCells(piece.cells, gx, gy);
+      for (const [x, y] of local) {
+        if (x < 0 || y < 0 || x >= w || y >= h) return false;
+        if (level.grid[y][x] !== "1") return false;
+      }
+      for (const other of state.pieces) {
+        if (other.id === piece.id || !other.placed) continue;
+        const otherCells = placeCells(other.cells, other.boardPos.x, other.boardPos.y);
+        for (const [x1, y1] of local) {
+          for (const [x2, y2] of otherCells) {
+            if (x1 === x2 && y1 === y2) return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function snapPiece(piece) {
+      const boardRect = ids.board.getBoundingClientRect();
+      const playRect = ids.playArea.getBoundingClientRect();
+      const relX = piece.pixelX - (boardRect.left - playRect.left);
+      const relY = piece.pixelY - (boardRect.top - playRect.top);
+      const gx = Math.round(relX / CELL);
+      const gy = Math.round(relY / CELL);
+      if (validPlacement(piece, gx, gy)) {
+        piece.pixelX = (boardRect.left - playRect.left) + gx * CELL;
+        piece.pixelY = (boardRect.top - playRect.top) + gy * CELL;
+        piece.placed = true;
+        piece.boardPos = { x: gx, y: gy };
+        audio.place();
+      } else {
+        piece.placed = false;
+        piece.boardPos = null;
+        relayoutUnplacedPieces();
+      }
+    }
+
+    function pointerUp(e) {
+      if (!state.dragging || e.pointerId !== state.dragging.pointerId) return;
+      const drag = state.dragging;
+      state.dragging = null;
+      const p = pieceById(drag.id);
+      if (!p) return;
+
+      const elapsed = performance.now() - drag.startMs;
+      if (!drag.moved && elapsed < TAP_MS) {
+        rotatePiece(p.id);
+        return;
+      }
+
+      snapPiece(p);
+      renderPiece(p);
+      updateFill();
+      checkClear();
+    }
+
+    function rotatePiece(id) {
+      const p = pieceById(id);
+      if (!p) return;
+      const old = clone(p.cells);
+      p.cells = rotate90(p.cells);
+      if (p.placed && p.boardPos && !validPlacement(p, p.boardPos.x, p.boardPos.y)) {
+        p.cells = old;
+        setMessage("此方向會碰撞或超出範圍。", "warn");
+        return;
+      }
+      audio.rotate();
+      renderPiece(p);
+      updateFill();
+      checkClear();
+    }
+
+    function updateFill() {
+      const cells = ids.board.querySelectorAll(".cell");
+      for (const c of cells) c.classList.remove("filled");
+      let fill = 0;
+      for (const p of state.pieces) {
+        if (!p.placed || !p.boardPos) continue;
+        for (const [x, y] of placeCells(p.cells, p.boardPos.x, p.boardPos.y)) {
+          const cell = ids.board.querySelector(`.cell[data-x="${x}"][data-y="${y}"]`);
+          if (cell) { cell.classList.add("filled"); fill++; }
+        }
+      }
+      ids.fillNow.textContent = `${fill}/${ids.board.dataset.target}`;
+    }
+
+    function allCovered() {
+      const level = currentLevel();
+      const occ = new Set();
+      for (const p of state.pieces) {
+        if (!p.placed || !p.boardPos) return false;
+        for (const [x, y] of placeCells(p.cells, p.boardPos.x, p.boardPos.y)) occ.add(`${x},${y}`);
+      }
+      let target = 0;
+      for (let y = 0; y < level.grid.length; y++) {
+        for (let x = 0; x < level.grid[0].length; x++) {
+          if (level.grid[y][x] === "1") {
+            target++;
+            if (!occ.has(`${x},${y}`)) return false;
+          }
+        }
+      }
+      return target === occ.size;
+    }
+
+    function checkColorConnectivity() {
+      const level = currentLevel();
+      if (!level.colorGroups) return true;
+      const groups = {};
+      for (const p of state.pieces) {
+        if (!p.placed || !p.boardPos) continue;
+        const g = level.colorGroups[p.id];
+        if (!groups[g]) groups[g] = [];
+        for (const [x, y] of placeCells(p.cells, p.boardPos.x, p.boardPos.y)) {
+          groups[g].push([x, y]);
+        }
+      }
+      for (const cells of Object.values(groups)) {
+        if (cells.length === 0) continue;
+        const set = new Set(cells.map(([x, y]) => `${x},${y}`));
+        const stack = [cells[0]];
+        const seen = new Set([`${cells[0][0]},${cells[0][1]}`]);
+        while (stack.length) {
+          const [x, y] = stack.pop();
+          for (const [nx, ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+            const k = `${nx},${ny}`;
+            if (set.has(k) && !seen.has(k)) { seen.add(k); stack.push([nx, ny]); }
+          }
+        }
+        if (seen.size !== set.size) return false;
+      }
+      return true;
+    }
+
+    function renderMiniBoard(solutionIdx) {
+      const level = currentLevel();
+      const solutions = level.solutions.length ? level.solutions : [level.solution];
+      const sol = solutions[solutionIdx] || solutions[0];
+      const rows = level.grid.length;
+      const cols = level.grid[0].length;
+      ids.miniBoard.innerHTML = "";
+      ids.miniBoard.style.gridTemplateColumns = `repeat(${cols}, 14px)`;
+      const colorMap = {};
+      for (const s of sol) {
+        const c = level.colorGroups
+          ? PIECE_PALETTE[level.colorGroups[s.pieceId] % PIECE_PALETTE.length]
+          : state.activeStyle.pieceColor;
+        for (const [x, y] of placeCells(s.cells, s.x, s.y)) colorMap[`${x},${y}`] = c;
+      }
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cell = document.createElement("div");
+          cell.className = "mini-cell";
+          if (level.grid[y][x] !== "1") cell.classList.add("blocked");
+          else if (colorMap[`${x},${y}`]) cell.style.background = colorMap[`${x},${y}`];
+          ids.miniBoard.appendChild(cell);
+        }
+      }
+    }
+
+    function showPerspectivePanel() {
+      const level = currentLevel();
+      const solutions = level.solutions.length ? level.solutions : [level.solution];
+      ids.solutionTabs.innerHTML = "";
+      state.perspectiveSolutionIdx = 0;
+      solutions.forEach((_, i) => {
+        const btn = document.createElement("button");
+        btn.className = i === 0 ? "active btn-sub" : "btn-sub";
+        btn.textContent = `方案 ${String.fromCharCode(65 + i)}`;
+        btn.addEventListener("click", () => {
+          state.perspectiveSolutionIdx = i;
+          ids.solutionTabs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === i));
+          renderMiniBoard(i);
+        });
+        ids.solutionTabs.appendChild(btn);
+      });
+      document.getElementById("perspectivePanel").style.display = solutions.length > 1 ? "block" : "block";
+      renderMiniBoard(0);
+    }
+
+    function showWinModal(firstClear, stars, elapsed) {
+      const hasNext = state.levelIndex < state.levels.length - 1 &&
+        state.levelIndex <= state.maxUnlocked;
+      ids.winStars.textContent = starsText(stars);
+      const rec = state.levelRecords[state.levelIndex];
+      let text = `耗時 ${elapsed.toFixed(1)} 秒 · 獲得 ${starsText(stars)}`;
+      if (rec && elapsed <= rec.bestTime + 0.05) text += " · 刷新最佳紀錄！";
+      if (firstClear) text += ` · 首次通關 +${TOKEN_PER_CLEAR} 金星`;
+      ids.winText.textContent = text;
+      document.getElementById("btnModalNext").style.display = hasNext ? "inline-block" : "none";
+      showPerspectivePanel();
+      ids.winModal.classList.add("show");
+      ids.winModal.setAttribute("aria-hidden", "false");
+    }
+
+    function hideWinModal() {
+      ids.winModal.classList.remove("show");
+      ids.winModal.setAttribute("aria-hidden", "true");
+    }
+
+    function checkClear() {
+      if (!allCovered()) return;
+      if (!checkColorConnectivity()) {
+        setMessage("同色積木必須邊緣相連，請調整擺放。", "warn");
+        return;
+      }
+      stopTimer();
+      const elapsed = getElapsedSec();
+      const level = currentLevel();
+      const stars = calcStars(elapsed, level.thresholds);
+      audio.win();
+
+      const firstClear = !state.solved.has(state.levelIndex);
+      if (firstClear) {
+        state.solved.add(state.levelIndex);
+        state.tokens += TOKEN_PER_CLEAR;
+        if (state.levelIndex === state.maxUnlocked && state.maxUnlocked < state.levels.length - 1) {
+          state.maxUnlocked++;
+        }
+        log(`通關第 ${state.levelIndex + 1} 關，獲得 ${TOKEN_PER_CLEAR} 金星。`);
+      }
+
+      const prev = state.levelRecords[state.levelIndex];
+      if (!prev || stars > prev.bestStars || (stars === prev.bestStars && elapsed < prev.bestTime)) {
+        state.levelRecords[state.levelIndex] = { bestTime: elapsed, bestStars: stars };
+      }
+
+      showWinModal(firstClear, stars, elapsed);
+      updateTop();
+    }
+
+    function startLevel() {
+      hideWinModal();
+      buildBoard();
+      requestAnimationFrame(() => {
+        buildPieces();
+        startTimer();
+        setMessage("輕觸旋轉 · 長按拖曳放置。100% 填滿即通關。");
+        updateTop();
+      });
+    }
+
+    function resetLevel() {
+      startLevel();
+      setMessage("已重置本關。", "normal");
+    }
+
+    function goToNextLevel() {
+      hideWinModal();
+      if (!state.solved.has(state.levelIndex)) return;
+      if (state.levelIndex >= state.levels.length - 1) {
+        setMessage("你已完成全部 30 關！", "ok");
+        showView("home");
+        return;
+      }
+      if (state.levelIndex <= state.maxUnlocked) {
+        state.levelIndex++;
+        startLevel();
+        showView("game");
+      }
+    }
+
+    function weightedDraw(pool) {
+      const total = pool.reduce((s, i) => s + i.weight, 0);
+      let r = Math.random() * total;
+      for (const i of pool) { r -= i.weight; if (r <= 0) return i; }
+      return pool[pool.length - 1];
+    }
+
+    function gacha() {
+      if (state.tokens < GACHA_COST) {
+        ids.shopMsg.textContent = "金星不足，無法抽獎。";
+        ids.shopMsg.style.color = "var(--danger)";
+        return;
+      }
+      state.tokens -= GACHA_COST;
+      const reward = weightedDraw(gachaPool);
+      const key = `${reward.type}-${reward.name}`;
+      if (!state.unlockedRewards.some((r) => `${r.type}-${r.name}` === key)) {
+        state.unlockedRewards.push({ type: reward.type, name: reward.name });
+      }
+      if (reward.unlock.pieceColor) {
+        const exists = state.unlockedStyles.pieceColor.some((x) => x.value === reward.unlock.pieceColor);
+        if (!exists) state.unlockedStyles.pieceColor.push({ id: key, name: reward.name, value: reward.unlock.pieceColor });
+      }
+      if (reward.unlock.bgTheme) {
+        const exists = state.unlockedStyles.bgTheme.some((x) => x.value === reward.unlock.bgTheme);
+        if (!exists) state.unlockedStyles.bgTheme.push({ id: key, name: reward.name, value: reward.unlock.bgTheme });
+      }
+      if (reward.unlock.sfx) {
+        const exists = state.unlockedStyles.sfx.some((x) => x.value === reward.unlock.sfx);
+        if (!exists) state.unlockedStyles.sfx.push({ id: key, name: reward.name, value: reward.unlock.sfx });
+      }
+      ids.shopMsg.textContent = `抽中：${reward.type}「${reward.name}」`;
+      ids.shopMsg.style.color = "var(--ok)";
+      log(`花費 ${GACHA_COST} 金星抽獎，獲得 ${reward.name}。`);
+      for (const p of state.pieces) renderPiece(p);
+      updateTop();
+    }
+
+    function useHint() {
+      if (state.tokens < HINT_COST) {
+        setMessage("金星不足，無法使用提示。", "danger");
+        return;
+      }
+      const level = currentLevel();
+      const target = level.solution.find((s) => {
+        const piece = pieceById(s.pieceId);
+        return piece && !piece.placed;
+      });
+      if (!target) {
+        setMessage("沒有可提示的未放置積木。", "warn");
+        return;
+      }
+      const piece = pieceById(target.pieceId);
+      if (!piece) return;
+      state.tokens -= HINT_COST;
+      piece.cells = normalize(clone(level.pieces[target.pieceId]));
+      const boardRect = ids.board.getBoundingClientRect();
+      const playRect = ids.playArea.getBoundingClientRect();
+      piece.pixelX = (boardRect.left - playRect.left) + target.x * CELL;
+      piece.pixelY = (boardRect.top - playRect.top) + target.y * CELL;
+      piece.placed = true;
+      piece.boardPos = { x: target.x, y: target.y };
+      state.selectedPieceId = piece.id;
+      audio.place();
+      renderPiece(piece);
+      updateFill();
+      checkClear();
+      setMessage(`提示：已放置積木 #${piece.id + 1}。`, "ok");
+      log(`花費 ${HINT_COST} 金星使用提示（第 ${state.levelIndex + 1} 關）。`);
+      updateTop();
+    }
+
+    function applySelectedStyle() {
+      state.activeStyle = {
+        pieceColor: document.getElementById("selPieceColor").value,
+        bgTheme: document.getElementById("selBgTheme").value,
+        sfx: document.getElementById("selSfx").value
+      };
+      for (const p of state.pieces) renderPiece(p);
+      updateTop();
+      ids.shopMsg.textContent = "已套用外觀/音效。";
+      ids.shopMsg.style.color = "var(--ok)";
+    }
+
+    /* ── Events ── */
+    document.addEventListener("pointermove", pointerMove);
+    document.addEventListener("pointerup", pointerUp);
+    document.addEventListener("pointercancel", pointerUp);
+
+    document.getElementById("btnBackHome").addEventListener("click", () => { stopTimer(); hideWinModal(); showView("home"); });
+    document.getElementById("btnRotate").addEventListener("click", () => {
+      if (state.selectedPieceId === null) { setMessage("請先點選一塊積木。", "warn"); return; }
+      rotatePiece(state.selectedPieceId);
+    });
+    document.getElementById("btnModalNext").addEventListener("click", goToNextLevel);
+    document.getElementById("btnModalRetry").addEventListener("click", () => { hideWinModal(); resetLevel(); });
+    document.getElementById("btnModalHome").addEventListener("click", () => { hideWinModal(); showView("home"); });
+    document.getElementById("btnStart").addEventListener("click", () => { updateTop(); showView("home"); });
+    document.getElementById("btnContinue").addEventListener("click", () => { startLevel(); showView("game"); });
+    document.getElementById("btnToShop").addEventListener("click", () => showView("shop"));
+    document.getElementById("btnShopBack").addEventListener("click", () => showView("home"));
+    document.getElementById("btnApplyStyle").addEventListener("click", applySelectedStyle);
+    document.getElementById("btnGacha").addEventListener("click", gacha);
+    document.getElementById("btnHint").addEventListener("click", useHint);
+    document.getElementById("btnRestart").addEventListener("click", resetLevel);
+
+    /* ── Init ── */
+    state.levels = generateCampaign();
+    loadGame();
+    document.getElementById("btnRotate").disabled = true;
+    showView("home");
+    updateTop();
+    log("幾何大師已就緒：30 關 · 計時三星 · 本地自動存檔。");
+  </script>
+</body>
+</html>
