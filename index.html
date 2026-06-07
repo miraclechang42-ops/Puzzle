@@ -6,7 +6,7 @@
   <title>幾何大師 · Grid Packing Puzzle</title>
   <style>
     :root {
-      --cell: 42px; /* 加大網格基準尺寸 */
+      --cell: 38px;
       --page-bg: radial-gradient(circle at top, #4a5f8a, #2d3a55 65%);
       --panel-bg: linear-gradient(160deg, #5a6d94, #4a5c82);
       --panel-border: #7a8fb8;
@@ -24,51 +24,52 @@
       --tray-border: rgba(255, 255, 255, 0.28);
       --glow: none;
       --piece-filter: none;
+      --piece-hue: 0deg; /* 用於動態調整同色積木的色相 */
     }
 
     * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: "Segoe UI", "Noto Sans TC", sans-serif;
+      font-size: 17px;
       color: var(--text);
       background: var(--page-bg);
       min-height: 100vh;
-      padding: 14px;
-      font-size: 16px; /* 增加基礎字體大小 */
+      padding: 16px;
     }
+    h2 { font-size: 1.65rem; margin: 0 0 10px; }
 
     .shell { width: min(920px, 100%); margin: 0 auto; }
-    .topbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .topbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .chip {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 999px;
       padding: 8px 14px;
       color: var(--muted);
-      font-size: 15px; /* 加大頂部資訊字體 */
+      font-size: 16px;
     }
-    .chip b { color: var(--text); font-size: 16px; }
-    
+    .chip b { color: var(--text); }
+    .stars { color: #ffd866; letter-spacing: 1px; }
+
     .panel {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       border-radius: 12px;
       box-shadow: var(--glow), 0 10px 30px rgba(0, 0, 0, 0.35);
-      padding: 18px;
+      padding: 14px;
     }
 
     button {
       border: 0;
       border-radius: 9px;
-      padding: 12px 18px; /* 加大按鈕點擊區塊 */
+      padding: 11px 16px;
       background: var(--accent);
       color: #0d1724;
       font-weight: 700;
-      font-size: 16px; /* 加大按鈕字體 */
+      font-size: 16px;
       cursor: pointer;
-      transition: transform 0.1s;
     }
-    button:active:not(:disabled) { transform: scale(0.96); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-sub { background: #bac7ea; }
     .btn-warn { background: var(--warn); }
@@ -80,29 +81,29 @@
     .home-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
-      max-width: 660px;
+      gap: 14px;
+      max-width: 640px;
       margin: 0 auto;
     }
     .cards {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
     .card {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px;
-      padding: 14px;
+      padding: 10px;
     }
-    .small { color: var(--muted); font-size: 14px; } /* 加大輔助說明文字 */
-    .big { font-size: 32px; font-weight: 800; margin-top: 8px; } /* 加大強調數值 */
+    .small { color: var(--muted); font-size: 15px; line-height: 1.45; }
+    .big { font-size: 32px; font-weight: 800; margin-top: 6px; }
 
     .level-select {
-      margin-top: 12px;
+      margin-top: 10px;
       display: grid;
       grid-template-columns: repeat(10, minmax(44px, 1fr));
-      gap: 8px;
+      gap: 6px;
     }
     .level-btn {
       width: 100%;
@@ -110,10 +111,11 @@
       border-radius: 8px;
       background: #8aa3d9;
       color: #0f1a2a;
-      font-size: 14px;
+      font-weight: 700;
+      font-size: 17px;
       line-height: 1.2;
     }
-    .level-btn .lv-stars { display: block; font-size: 10px; color: #2a4020; margin-top: 4px; }
+    .level-btn .lv-stars { display: block; font-size: 15px; color: #ffd866; margin-top: 3px; letter-spacing: 1px; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
     .level-btn.locked { background: #5f6780; color: #d7def0; }
     .level-btn.locked .lv-stars { color: #aab4cc; }
     .level-btn.cleared { background: #8ef0a3; }
@@ -121,110 +123,254 @@
     .shop-layout {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 16px;
-      max-width: 760px;
+      gap: 14px;
+      max-width: 720px;
       margin: 0 auto;
     }
-    .style-grid { display: grid; gap: 10px; margin-top: 12px; }
-    .style-grid label { font-size: 14px; color: var(--muted); display: grid; gap: 6px; }
+    .style-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .style-grid label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
     select {
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(0, 0, 0, 0.28);
       color: var(--text);
       border-radius: 8px;
-      padding: 10px;
-      font-size: 15px;
+      padding: 8px;
+    }
+    .reward-list {
+      list-style: none; padding: 0; margin: 8px 0 0;
+      display: grid; gap: 6px;
+    }
+    .reward-list li {
+      font-size: 13px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 7px;
+    }
+    .log {
+      margin-top: 8px; max-height: 280px; overflow: auto;
+      font-size: 12px; color: #d6e2ff;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px; padding: 8px;
     }
 
-    /* 獎池預覽區塊樣式 */
-    .gacha-preview {
+    .game-layout {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-template-columns: 1fr;
+      gap: 14px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .game-panel { position: relative; }
+    .btn-corner {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 30;
+      padding: 6px 10px;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-top: 10px;
     }
-    .gacha-item {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 14px;
+    .timer-bar {
       display: flex;
-      align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 6px;
     }
-    .gacha-color { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.6); }
-    .gacha-icon { font-size: 18px; }
-
-    .game-layout { display: grid; grid-template-columns: 1fr; gap: 16px; max-width: 720px; margin: 0 auto; }
-    .game-panel { position: relative; }
-    .btn-corner {
-      position: absolute; top: 14px; right: 14px; z-index: 30;
-      padding: 8px 12px; font-size: 14px; background: rgba(255, 255, 255, 0.22);
-      color: var(--text); border: 1px solid rgba(255, 255, 255, 0.35);
+    .timer-bar span { background: rgba(0,0,0,0.18); padding: 6px 10px; border-radius: 6px; }
+    #message { margin-top: 10px; min-height: 34px; color: var(--muted); font-size: 16px; }
+    .play-area {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
     }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-    .timer-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 14px; color: var(--muted); margin-top: 8px; }
-    .timer-bar span { background: rgba(0,0,0,0.18); padding: 6px 10px; border-radius: 8px; }
-    #message { margin-top: 12px; min-height: 34px; color: var(--muted); font-size: 15px; }
-    
-    .play-area { position: relative; width: 100%; max-width: 580px; margin: 0 auto; }
     #board {
-      position: relative; border: 2px solid var(--board-border); background: var(--board-bg);
-      border-radius: 10px; padding: 4px; display: grid; gap: 1px; width: fit-content; touch-action: none;
+      position: relative;
+      border: 2px solid var(--board-border);
+      background: var(--board-bg);
+      border-radius: 10px;
+      padding: 4px;
+      display: grid;
+      gap: 1px;
+      width: fit-content;
+      touch-action: none;
     }
-    .cell { width: var(--cell); height: var(--cell); border-radius: 6px; background: var(--cell-bg); }
-    .cell.blocked { background: var(--cell-blocked); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35); }
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 6px;
+      background: var(--cell-bg);
+    }
+    .cell.blocked {
+      background: var(--cell-blocked);
+      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35);
+    }
     .cell.filled { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: -2px; }
-    
     #tray {
-      min-height: 220px; margin-top: 14px; border: 1px solid var(--tray-border);
-      background: var(--tray-bg); border-radius: 10px; padding: 10px; position: relative;
+      min-height: 200px;
+      margin-top: 12px;
+      border: 1px solid var(--tray-border);
+      background: var(--tray-bg);
+      border-radius: 10px;
+      padding: 8px;
+      position: relative;
     }
     .piece {
-      position: absolute; touch-action: none; cursor: grab; z-index: 5;
-      filter: var(--piece-filter) drop-shadow(0 6px 8px rgba(0,0,0,0.3));
+      position: absolute;
+      touch-action: none;
+      cursor: grab;
+      z-index: 5;
+      /* 套用自訂主題特效與群組色相偏移 */
+      filter: var(--piece-filter) hue-rotate(var(--piece-hue)) drop-shadow(0 6px 8px rgba(0,0,0,0.3));
     }
-    .piece.dragging { cursor: grabbing; z-index: 25; }
-    .piece.selected { z-index: 20; filter: var(--piece-filter) drop-shadow(0 8px 10px rgba(0,0,0,0.4)) brightness(1.1); }
+    .piece.dragging {
+      cursor: grabbing;
+      z-index: 25;
+    }
+    .piece.selected {
+      z-index: 20;
+      filter: var(--piece-filter) hue-rotate(var(--piece-hue)) drop-shadow(0 8px 10px rgba(0,0,0,0.4)) brightness(1.1);
+    }
     .piece-cell {
-      position: absolute; width: var(--cell); height: var(--cell);
-      border-radius: 8px; border: 2px solid rgba(255, 255, 255, 0.5);
+      position: absolute;
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.5);
     }
 
     .modal-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(20, 28, 48, 0.65);
-      z-index: 100; align-items: center; justify-content: center; padding: 16px;
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 48, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
     .modal-backdrop.show { display: flex; }
     .modal {
-      background: var(--panel-bg); border: 1px solid var(--panel-border);
-      border-radius: 14px; padding: 28px; text-align: center; width: min(460px, 100%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      width: min(420px, 100%);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     }
-    .modal h3 { margin: 0 0 12px; font-size: 28px; } /* 加大標題 */
-    .modal p { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
-    .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-    .win-stars { font-size: 56px; color: #ffd866; margin: 12px 0; letter-spacing: 8px; text-shadow: 0 4px 10px rgba(0,0,0,0.4); } /* 超大星星 */
+    .modal h3 { margin: 0 0 8px; font-size: 28px; }
+    .modal p { margin: 0 0 12px; color: var(--muted); font-size: 17px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .win-stars { font-size: 56px; color: #ffd866; margin: 12px 0; letter-spacing: 8px; text-shadow: 0 2px 12px rgba(255,200,80,0.45); }
 
-    .perspective-panel { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.15); }
-    .perspective-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
-    .perspective-tabs button { font-size: 14px; padding: 8px 12px; }
-    .perspective-tabs button.active { background: #ffd866; color: #000; }
+    .perspective-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .perspective-tabs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .perspective-tabs button { font-size: 12px; padding: 6px 10px; }
+    .perspective-tabs button.active { background: #ffd866; }
     .mini-board-wrap { display: flex; justify-content: center; }
     .mini-board {
-      display: grid; gap: 1px; padding: 4px; border-radius: 8px;
-      background: var(--board-bg); border: 1px solid var(--board-border);
+      display: grid;
+      gap: 1px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--board-bg);
+      border: 1px solid var(--board-border);
     }
-    .mini-cell { width: 18px; height: 18px; border-radius: 3px; background: var(--cell-bg); }
+    .mini-cell {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background: var(--cell-bg);
+    }
     .mini-cell.blocked { background: var(--cell-blocked); }
 
-    /* 主題特殊效果 */
+    .gacha-preview {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .gacha-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .gacha-card.owned { opacity: 0.55; }
+    .gacha-card .gc-name { font-size: 14px; font-weight: 700; margin-top: 6px; }
+    .gacha-card .gc-type { font-size: 12px; color: var(--muted); }
+    .gacha-card .gc-owned { font-size: 12px; color: var(--ok); margin-top: 4px; }
+    .preview-swatch {
+      width: 100%;
+      height: 48px;
+      border-radius: 8px;
+      border: 2px solid rgba(255,255,255,0.25);
+      margin: 0 auto;
+    }
+    .preview-piece {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      min-height: 48px;
+      align-items: center;
+    }
+    .preview-piece span {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid rgba(255,255,255,0.4);
+    }
+    .preview-sfx {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 48px;
+      justify-content: center;
+    }
+    .preview-sfx button {
+      font-size: 13px;
+      padding: 6px 10px;
+    }
+    .btn-bgm {
+      background: rgba(255,255,255,0.15);
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .btn-bgm.on { background: #8ef5a8; color: #0d1724; }
+
     body.theme-pixel { image-rendering: pixelated; }
     body.theme-pixel .piece-cell { border-radius: 2px; border-width: 3px; }
     body.theme-pixel .cell { border-radius: 2px; }
     body.theme-cyber { animation: cyberPulse 4s ease-in-out infinite; }
-    @keyframes cyberPulse { 0%, 100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(18deg); } }
+    @keyframes cyberPulse {
+      0%, 100% { filter: hue-rotate(0deg); }
+      50% { filter: hue-rotate(18deg); }
+    }
     body.theme-obsidian .panel { backdrop-filter: blur(8px); }
 
     @media (max-width: 980px) {
@@ -239,12 +385,12 @@
       <span class="chip">金星代幣：<b id="tokenTop">0</b></span>
       <span class="chip">已通關：<b id="clearTop">0</b>/<b id="totalTop">0</b></span>
       <span class="chip">目前：第 <b id="currentTop">1</b> 關</span>
-      <button id="btnBgm" class="chip" style="cursor:pointer; padding:6px 12px; font-size:14px;">🎵 音樂: 關</button>
+      <button id="btnBgm" class="btn-bgm" type="button">🎵 背景音樂：關</button>
     </div>
 
     <section id="viewHome" class="view active panel">
-      <h2 style="font-size:28px; margin-top:0;">幾何大師</h2>
-      <p class="small">2D 網格收納拼圖 — 輕觸旋轉、長按拖曳。共 30 關，由 3×4 逐步擴展至 7×6。</p>
+      <h2>幾何大師</h2>
+      <p class="small">2D 網格收納拼圖 — 輕觸旋轉、長按拖曳。共 30 關，由 3×4 逐步擴展至 7×6，後期加入障壁格與同色連通限制。</p>
       <div class="home-grid">
         <div>
           <div class="cards">
@@ -252,53 +398,59 @@
             <div class="card"><div class="small">可進行關卡</div><div class="big" id="homeUnlock">1</div></div>
             <div class="card"><div class="small">通關率</div><div class="big" id="homeRate">0%</div></div>
           </div>
-          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-            <button id="btnStart">查看關卡列表</button>
-            <button id="btnContinue" class="btn-sub">前往目前關卡</button>
+          <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnContinue">前往目前關卡</button>
             <button id="btnToShop" class="btn-sub">外觀工坊</button>
           </div>
         </div>
         <div class="card">
-          <div class="small">選擇關卡（至少獲得一星解鎖下一關）</div>
+          <div class="small">選擇關卡（至少一星解鎖下一關）</div>
           <div id="levelSelect" class="level-select"></div>
         </div>
       </div>
     </section>
 
     <section id="viewShop" class="view panel">
-      <h2 style="font-size:28px; margin-top:0;">外觀工坊 & 抽獎</h2>
+      <h2>外觀工坊 & 抽獎</h2>
       <div class="shop-layout">
         <div class="card">
           <div class="small">抽獎池（每次 5 金星）</div>
-          <p class="small" style="margin-bottom:12px;">可獲得積木配色、背景主題、音效包。獲得的獎品不會重複出現！</p>
-          <button id="btnGacha" class="btn-danger">抽獎 (消耗 5 金星)</button>
+          <p class="small">可獲得積木配色、背景主題、音效包。</p>
+          <button id="btnGacha" class="btn-danger">抽獎</button>
           <button id="btnShopBack" class="btn-sub" style="margin-left:8px;">回主畫面</button>
-          <div class="small" id="shopMsg" style="margin-top:10px; font-weight:bold;"></div>
-          
+          <div class="small" id="shopMsg" style="margin-top:8px;"></div>
           <div class="style-grid">
-            <label>積木配色 <select id="selPieceColor"></select></label>
-            <label>背景主題 <select id="selBgTheme"></select></label>
-            <label>音效包 <select id="selSfx"></select></label>
+            <label>積木配色
+              <select id="selPieceColor"></select>
+            </label>
+            <label>背景主題
+              <select id="selBgTheme"></select>
+            </label>
+            <label>音效包
+              <select id="selSfx"></select>
+            </label>
           </div>
-          <button id="btnApplyStyle" class="btn-sub" style="margin-top:12px;">套用目前選擇</button>
+          <button id="btnApplyStyle" class="btn-sub" style="margin-top:8px;">套用目前選擇</button>
+          <div class="small" style="margin-top:14px; font-weight:700;">抽獎池預覽</div>
+          <div class="gacha-preview" id="gachaPreview"></div>
+          <ul class="reward-list" id="rewardList"><li>尚未獲得獎勵</li></ul>
         </div>
-        
-        <div class="card" style="grid-column: 1 / -1;">
-          <div class="small">剩餘獎池預覽 (不重複抽取)</div>
-          <div id="gachaPreview" class="gacha-preview"></div>
+        <div class="card">
+          <div class="small">紀錄</div>
+          <div class="log" id="log"></div>
         </div>
       </div>
     </section>
 
     <section id="viewGame" class="view panel game-panel">
       <button id="btnBackHome" class="btn-corner" type="button">回主畫面</button>
-      <h2 style="margin:0 0 8px; padding-right:88px; font-size:28px;">關卡</h2>
-      <p class="small" style="margin:0 0 14px;">操作提示：輕觸/點擊可順時針 90° 旋轉 · 長按拖曳可移動積木</p>
+      <h2 style="margin:0 0 6px; padding-right:88px;">關卡</h2>
+      <p class="small" style="margin:0 0 10px;">輕觸/點擊：90° 旋轉 · 長按拖曳：移動積木</p>
       <div class="game-layout">
         <div class="cards">
           <div class="card"><div class="small">目前關卡</div><div class="big" id="levelNow">1</div></div>
-          <div class="card"><div class="small">進度填滿</div><div class="big" id="fillNow">0/0</div></div>
-          <div class="card"><div class="small">持有代幣</div><div class="big" id="tokenNow">0</div></div>
+          <div class="card"><div class="small">填滿</div><div class="big" id="fillNow">0/0</div></div>
+          <div class="card"><div class="small">代幣</div><div class="big" id="tokenNow">0</div></div>
         </div>
         <div class="timer-bar">
           <span>⏱ 耗時：<b id="timerNow">0.0s</b></span>
@@ -309,13 +461,13 @@
         </div>
         <div class="controls">
           <button id="btnRotate" class="btn-sub">旋轉選取積木</button>
-          <button id="btnHint" class="btn-warn">自動提示 (消耗 3 金星)</button>
-          <button id="btnRestart" class="btn-sub" style="grid-column: span 2;">重置本關</button>
+          <button id="btnRestart" class="btn-sub">重置本關</button>
+          <button id="btnHint" class="btn-warn">提示 (-3)</button>
         </div>
-        <div class="small" id="goalText" style="font-weight:bold; color:var(--text);">目標：完整填滿有效格</div>
+        <div class="small" id="goalText">目標：完整填滿有效格</div>
         <div id="playArea" class="play-area">
           <div id="board"></div>
-          <div class="small" style="margin-top:12px;">積木托盤</div>
+          <div class="small">托盤</div>
           <div id="tray"></div>
         </div>
         <div id="message"></div>
@@ -328,24 +480,21 @@
       <h3 id="winTitle">恭喜過關！</h3>
       <div class="win-stars" id="winStars">★★★</div>
       <p id="winText">你已完成本關。</p>
-      
-      <!-- 透視復盤區域 -->
       <div class="perspective-panel" id="perspectivePanel">
-        <p class="small" style="margin-bottom:10px;">透視復盤 — 多種解法對比</p>
+        <p class="small" style="margin-bottom:8px;">透視復盤 — 切換不同解法</p>
         <div class="perspective-tabs" id="solutionTabs"></div>
         <div class="mini-board-wrap"><div class="mini-board" id="miniBoard"></div></div>
       </div>
-      
-      <div class="modal-actions" style="margin-top:20px;">
-        <button id="btnModalNext" type="button">進入下一關</button>
-        <button id="btnModalRetry" class="btn-sub" type="button">刷新成績</button>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button id="btnModalNext" type="button">下一關</button>
+        <button id="btnModalRetry" class="btn-sub" type="button">再玩一次</button>
         <button id="btnModalHome" class="btn-sub" type="button">回主畫面</button>
       </div>
     </div>
   </div>
 
   <script>
-    const CELL = 42;
+    const CELL = 40;
     const TOKEN_PER_CLEAR = 8;
     const HINT_COST = 3;
     const GACHA_COST = 5;
@@ -354,78 +503,147 @@
     const TAP_MS = 280;
     const TAP_MOVE_PX = 10;
 
-    // 完整的獎池資料
     const gachaPool = [
-      { type: "積木配色", name: "奶油黃", weight: 18, unlock: { pieceColor: "#ffd670" } },
-      { type: "積木配色", name: "薄荷綠", weight: 16, unlock: { pieceColor: "#98f5e1" } },
-      { type: "積木配色", name: "珊瑚粉", weight: 14, unlock: { pieceColor: "#ff9aab" } },
-      { type: "積木配色", name: "薰衣草", weight: 12, unlock: { pieceColor: "#c4a8ff" } },
-      { type: "背景主題", name: "夜藍", weight: 10, unlock: { bgTheme: "night" } },
-      { type: "背景主題", name: "晨曦", weight: 10, unlock: { bgTheme: "dawn" } },
+      { type: "積木配色", name: "奶油黃", weight: 14, unlock: { pieceColor: "#ffd670" } },
+      { type: "積木配色", name: "薄荷綠", weight: 13, unlock: { pieceColor: "#98f5e1" } },
+      { type: "積木配色", name: "珊瑚粉", weight: 12, unlock: { pieceColor: "#ff9aab" } },
+      { type: "積木配色", name: "薰衣草", weight: 11, unlock: { pieceColor: "#c4a8ff" } },
+      { type: "積木配色", name: "夕陽橘", weight: 10, unlock: { pieceColor: "#ffb07a" } },
+      { type: "背景主題", name: "夜藍", weight: 9, unlock: { bgTheme: "night" } },
+      { type: "背景主題", name: "晨曦", weight: 9, unlock: { bgTheme: "dawn" } },
       { type: "背景主題", name: "8-Bit 像素", weight: 8, unlock: { bgTheme: "pixel" } },
       { type: "背景主題", name: "賽博霓虹", weight: 7, unlock: { bgTheme: "cyber" } },
       { type: "背景主題", name: "深海黑曜", weight: 6, unlock: { bgTheme: "obsidian" } },
-      { type: "音效包", name: "木質落子", weight: 5, unlock: { sfx: "wood" } },
-      { type: "音效包", name: "電子落子", weight: 4, unlock: { sfx: "electro" } },
-      { type: "音效包", name: "鋼琴心流", weight: 3, unlock: { sfx: "piano" } }
+      { type: "音效包", name: "木質落子", weight: 6, unlock: { sfx: "wood" } },
+      { type: "音效包", name: "電子落子", weight: 5, unlock: { sfx: "electro" } },
+      { type: "音效包", name: "鋼琴心流", weight: 5, unlock: { sfx: "piano" } },
+      { type: "音效包", name: "水晶風鈴", weight: 4, unlock: { sfx: "crystal" } },
+      { type: "音效包", name: "復古街機", weight: 4, unlock: { sfx: "arcade" } },
+      { type: "音效包", name: "柔和鐘琴", weight: 4, unlock: { sfx: "chime" } },
+      { type: "音效包", name: "低音鼓點", weight: 3, unlock: { sfx: "drum" } },
+      { type: "音效包", name: "空間合成", weight: 3, unlock: { sfx: "space" } }
     ];
 
-    // 主題樣式定義
     const themes = {
       default: {
         pageBg: "radial-gradient(circle at top, #5b72a8, #3d4f75 65%)",
         panelBg: "linear-gradient(160deg, #6a7faa, #5a6f98)",
-        panelBorder: "#8ea4cc", boardBorder: "#9eb4dc", boardBg: "#7a90bc",
-        cellBg: "#334060", cellBlocked: "#1a2030",
-        trayBg: "rgba(255, 255, 255, 0.16)", trayBorder: "rgba(255, 255, 255, 0.32)",
-        glow: "none", pieceFilter: "none", bodyClass: ""
+        panelBorder: "#8ea4cc",
+        boardBorder: "#9eb4dc",
+        boardBg: "#7a90bc",
+        cellBg: "#334060",
+        cellBlocked: "#1a2030",
+        trayBg: "rgba(255, 255, 255, 0.16)",
+        trayBorder: "rgba(255, 255, 255, 0.32)",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
       },
       night: {
         pageBg: "radial-gradient(circle at top, #4a5a9a, #2e3a68 65%)",
         panelBg: "linear-gradient(160deg, #5d6ea8, #4a5a90)",
-        panelBorder: "#8a9ed4", boardBorder: "#9aacd8", boardBg: "#6e82b8",
-        cellBg: "#2a3458", cellBlocked: "#121828",
-        trayBg: "rgba(180, 200, 255, 0.14)", trayBorder: "rgba(200, 220, 255, 0.3)",
-        glow: "none", pieceFilter: "none", bodyClass: ""
+        panelBorder: "#8a9ed4",
+        boardBorder: "#9aacd8",
+        boardBg: "#6e82b8",
+        cellBg: "#2a3458",
+        cellBlocked: "#121828",
+        trayBg: "rgba(180, 200, 255, 0.14)",
+        trayBorder: "rgba(200, 220, 255, 0.3)",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
       },
       dawn: {
         pageBg: "radial-gradient(circle at top, #ffd9a8, #f5c4a0 55%)",
         panelBg: "linear-gradient(160deg, #fff0dc, #ffe4c8)",
-        panelBorder: "#e8c8a0", boardBorder: "#d8b890", boardBg: "#f0dcc0",
-        cellBg: "#c8a878", cellBlocked: "#8a6848",
-        trayBg: "rgba(255, 255, 255, 0.45)", trayBorder: "rgba(180, 140, 90, 0.35)",
-        text: "#3d3028", muted: "#6a5848", glow: "none", pieceFilter: "none", bodyClass: ""
+        panelBorder: "#e8c8a0",
+        boardBorder: "#d8b890",
+        boardBg: "#f0dcc0",
+        cellBg: "#c8a878",
+        cellBlocked: "#8a6848",
+        trayBg: "rgba(255, 255, 255, 0.45)",
+        trayBorder: "rgba(180, 140, 90, 0.35)",
+        text: "#3d3028",
+        muted: "#6a5848",
+        glow: "none",
+        pieceFilter: "none",
+        bodyClass: ""
       },
       pixel: {
         pageBg: "repeating-linear-gradient(0deg, #2a2a4a 0 2px, #222240 2px 4px)",
         panelBg: "linear-gradient(160deg, #4a4a78, #383868)",
-        panelBorder: "#8888cc", boardBorder: "#aaaaff", boardBg: "#555588",
-        cellBg: "#333355", cellBlocked: "#111122",
-        trayBg: "rgba(255, 255, 255, 0.1)", trayBorder: "rgba(200, 200, 255, 0.25)",
-        glow: "0 0 0 3px #000", pieceFilter: "contrast(1.2)", bodyClass: "theme-pixel"
+        panelBorder: "#8888cc",
+        boardBorder: "#aaaaff",
+        boardBg: "#555588",
+        cellBg: "#333355",
+        cellBlocked: "#111122",
+        trayBg: "rgba(255, 255, 255, 0.1)",
+        trayBorder: "rgba(200, 200, 255, 0.25)",
+        glow: "0 0 0 3px #000",
+        pieceFilter: "contrast(1.2)",
+        bodyClass: "theme-pixel"
       },
       cyber: {
         pageBg: "radial-gradient(circle at 20% 0%, #ff00aa33, transparent 40%), radial-gradient(circle at 80% 100%, #00ffff33, transparent 40%), #120820",
         panelBg: "linear-gradient(160deg, rgba(80,20,120,0.85), rgba(20,10,60,0.9))",
-        panelBorder: "#ff44cc", boardBorder: "#00eeff", boardBg: "rgba(30,10,50,0.8)",
-        cellBg: "#1a0830", cellBlocked: "#050010",
-        trayBg: "rgba(255, 0, 200, 0.08)", trayBorder: "rgba(0, 255, 255, 0.35)",
+        panelBorder: "#ff44cc",
+        boardBorder: "#00eeff",
+        boardBg: "rgba(30,10,50,0.8)",
+        cellBg: "#1a0830",
+        cellBlocked: "#050010",
+        trayBg: "rgba(255, 0, 200, 0.08)",
+        trayBorder: "rgba(0, 255, 255, 0.35)",
         glow: "0 0 20px rgba(255,0,200,0.4), 0 0 40px rgba(0,255,255,0.15)",
-        pieceFilter: "saturate(1.5) brightness(1.15)", bodyClass: "theme-cyber"
+        pieceFilter: "saturate(1.5) brightness(1.15)",
+        bodyClass: "theme-cyber"
       },
       obsidian: {
         pageBg: "radial-gradient(ellipse at top, #3a4555, #1a2028 70%)",
         panelBg: "linear-gradient(160deg, rgba(60,70,85,0.55), rgba(30,35,45,0.65))",
-        panelBorder: "rgba(180,200,220,0.35)", boardBorder: "rgba(200,220,240,0.4)", boardBg: "rgba(50,60,75,0.5)",
-        cellBg: "rgba(25,30,40,0.7)", cellBlocked: "rgba(10,12,18,0.9)",
-        trayBg: "rgba(255,255,255,0.06)", trayBorder: "rgba(255,255,255,0.15)",
-        glow: "0 8px 32px rgba(0,0,0,0.5)", pieceFilter: "brightness(1.05)", bodyClass: "theme-obsidian"
+        panelBorder: "rgba(180,200,220,0.35)",
+        boardBorder: "rgba(200,220,240,0.4)",
+        boardBg: "rgba(50,60,75,0.5)",
+        cellBg: "rgba(25,30,40,0.7)",
+        cellBlocked: "rgba(10,12,18,0.9)",
+        trayBg: "rgba(255,255,255,0.06)",
+        trayBorder: "rgba(255,255,255,0.15)",
+        glow: "0 8px 32px rgba(0,0,0,0.5)",
+        pieceFilter: "brightness(1.05)",
+        bodyClass: "theme-obsidian"
       }
     };
 
-    // 遊戲狀態模型
+    const shapePool = {
+      1: [[[0, 0]]],
+      2: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]],
+      3: [
+        [[0, 0], [1, 0], [2, 0]],
+        [[0, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [0, 1]],
+        [[0, 0], [1, 0], [1, 1]]
+      ],
+      4: [
+        [[0, 0], [1, 0], [2, 0], [3, 0]],
+        [[0, 0], [0, 1], [0, 2], [0, 3]],
+        [[0, 0], [1, 0], [0, 1], [1, 1]],
+        [[0, 0], [1, 0], [2, 0], [0, 1]],
+        [[0, 0], [1, 0], [2, 0], [2, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1]],
+        [[0, 0], [1, 0], [1, 1], [2, 1]]
+      ],
+      5: [
+        [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1]],
+        [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1]]
+      ]
+    };
+
+    const PIECE_PALETTE = ["#7cb8ff", "#8ef5a8", "#ffd866", "#ff9aab", "#c4a8ff", "#98f5e1"];
+
     const state = {
-      tokens: 20,
+      tokens: 10,
       levelIndex: 0,
       solved: new Set(),
       levelRecords: {},
@@ -442,30 +660,51 @@
       selectedPieceId: null,
       dragging: null,
       levelStartMs: null,
-      timerInterval: null
+      timerInterval: null,
+      perspectiveSolutionIdx: 0,
+      bgmEnabled: false
     };
 
     const ids = {
-      tokenTop: document.getElementById("tokenTop"), clearTop: document.getElementById("clearTop"),
-      totalTop: document.getElementById("totalTop"), currentTop: document.getElementById("currentTop"),
-      homeToken: document.getElementById("homeToken"), homeUnlock: document.getElementById("homeUnlock"),
-      homeRate: document.getElementById("homeRate"), levelSelect: document.getElementById("levelSelect"),
-      shopMsg: document.getElementById("shopMsg"), playArea: document.getElementById("playArea"),
-      board: document.getElementById("board"), tray: document.getElementById("tray"),
-      winModal: document.getElementById("winModal"), winText: document.getElementById("winText"),
-      winStars: document.getElementById("winStars"), levelNow: document.getElementById("levelNow"),
-      fillNow: document.getElementById("fillNow"), tokenNow: document.getElementById("tokenNow"),
-      goalText: document.getElementById("goalText"), message: document.getElementById("message"),
-      viewHome: document.getElementById("viewHome"), viewShop: document.getElementById("viewShop"),
-      viewGame: document.getElementById("viewGame"), timerNow: document.getElementById("timerNow"),
-      goldTime: document.getElementById("goldTime"), silverTime: document.getElementById("silverTime"),
-      bronzeTime: document.getElementById("bronzeTime"), bestRecord: document.getElementById("bestRecord"),
-      solutionTabs: document.getElementById("solutionTabs"), miniBoard: document.getElementById("miniBoard"),
+      tokenTop: document.getElementById("tokenTop"),
+      clearTop: document.getElementById("clearTop"),
+      totalTop: document.getElementById("totalTop"),
+      currentTop: document.getElementById("currentTop"),
+      homeToken: document.getElementById("homeToken"),
+      homeUnlock: document.getElementById("homeUnlock"),
+      homeRate: document.getElementById("homeRate"),
+      levelSelect: document.getElementById("levelSelect"),
+      rewardList: document.getElementById("rewardList"),
+      shopMsg: document.getElementById("shopMsg"),
+      log: document.getElementById("log"),
+      playArea: document.getElementById("playArea"),
+      board: document.getElementById("board"),
+      tray: document.getElementById("tray"),
+      winModal: document.getElementById("winModal"),
+      winText: document.getElementById("winText"),
+      winStars: document.getElementById("winStars"),
+      levelNow: document.getElementById("levelNow"),
+      fillNow: document.getElementById("fillNow"),
+      tokenNow: document.getElementById("tokenNow"),
+      goalText: document.getElementById("goalText"),
+      message: document.getElementById("message"),
+      viewHome: document.getElementById("viewHome"),
+      viewShop: document.getElementById("viewShop"),
+      viewGame: document.getElementById("viewGame"),
+      timerNow: document.getElementById("timerNow"),
+      goldTime: document.getElementById("goldTime"),
+      silverTime: document.getElementById("silverTime"),
+      bronzeTime: document.getElementById("bronzeTime"),
+      bestRecord: document.getElementById("bestRecord"),
+      solutionTabs: document.getElementById("solutionTabs"),
+      miniBoard: document.getElementById("miniBoard"),
+      gachaPreview: document.getElementById("gachaPreview"),
       btnBgm: document.getElementById("btnBgm")
     };
 
     const audio = {
       ctx: null,
+      bgmNodes: null,
       ensure() {
         if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (this.ctx.state === "suspended") this.ctx.resume();
@@ -476,88 +715,187 @@
         const t = when ?? ctx.currentTime;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = type; osc.frequency.value = freq;
+        osc.type = type;
+        osc.frequency.value = freq;
         gain.gain.setValueAtTime(vol, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(t); osc.stop(t + dur + 0.02);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
       },
-      click() {
-        if (state.activeStyle.sfx === "none") return;
-        this.tone(600, "sine", 0.04, 0.03);
-      },
-      error() {
-        if (state.activeStyle.sfx === "none") return;
-        this.tone(200, "sawtooth", 0.1, 0.05);
-      },
-      gacha() {
-        if (state.activeStyle.sfx === "none") return;
-        const ctx = this.ensure(); const t = ctx.currentTime;
-        [400, 600, 800, 1000, 1200].forEach((f, i) => this.tone(f, "triangle", 0.1, 0.05, t + i * 0.1));
+      sfxProfile(name) {
+        const profiles = {
+          piano: { rotate: ["sine", 0.18, 0.08], place: [[261,329,392], "sine", 0.35, 0.05] },
+          wood: { rotate: ["triangle", 0.1, 0.06], place: [[220], "triangle", 0.12, 0.07] },
+          electro: { rotate: ["square", 0.08, 0.04], place: [[430], "square", 0.08, 0.05] },
+          crystal: { rotate: ["sine", 0.22, 0.06], place: [[880,1175], "sine", 0.25, 0.04] },
+          arcade: { rotate: ["square", 0.06, 0.05], place: [[220,330,440], "square", 0.08, 0.04] },
+          chime: { rotate: ["triangle", 0.2, 0.05], place: [[523,659,784], "triangle", 0.3, 0.04] },
+          drum: { rotate: ["sine", 0.08, 0.08], place: [[80,120], "sine", 0.15, 0.09] },
+          space: { rotate: ["sawtooth", 0.15, 0.03], place: [[196,247,294], "sine", 0.4, 0.04] }
+        };
+        return profiles[name] || profiles.electro;
       },
       rotate() {
-        if (state.activeStyle.sfx === "none") return;
+        const sfx = state.activeStyle.sfx;
+        if (sfx === "none") return;
+        const p = this.sfxProfile(sfx);
         const notes = [523, 587, 659, 698];
         const n = notes[Math.floor(Math.random() * notes.length)];
-        if (state.activeStyle.sfx === "piano") this.tone(n, "sine", 0.18, 0.08);
-        else if (state.activeStyle.sfx === "wood") this.tone(n * 0.85, "triangle", 0.1, 0.06);
-        else this.tone(n * 1.2, "square", 0.08, 0.04);
+        this.tone(n, p.rotate[0], p.rotate[1], p.rotate[2]);
       },
       place() {
-        if (state.activeStyle.sfx === "none") return;
-        const ctx = this.ensure(); const t = ctx.currentTime;
-        if (state.activeStyle.sfx === "piano") {
-          [261, 329, 392].forEach((f, i) => this.tone(f, "sine", 0.35, 0.05, t + i * 0.06));
-        } else if (state.activeStyle.sfx === "wood") {
-          this.tone(220, "triangle", 0.12, 0.07);
-        } else {
-          this.tone(430, "square", 0.08, 0.05);
-        }
+        const sfx = state.activeStyle.sfx;
+        if (sfx === "none") return;
+        const ctx = this.ensure();
+        const t = ctx.currentTime;
+        const p = this.sfxProfile(sfx);
+        const freqs = p.place[0];
+        freqs.forEach((f, i) => this.tone(f, p.place[1], p.place[2], p.place[3], t + i * 0.06));
       },
       win() {
         if (state.activeStyle.sfx === "none") return;
-        const ctx = this.ensure(); const t = ctx.currentTime;
+        const ctx = this.ensure();
+        const t = ctx.currentTime;
         [[261, 0], [329, 0.12], [392, 0.24], [523, 0.36]].forEach(([f, off]) =>
           this.tone(f, "sine", 0.5, 0.06, t + off)
         );
+      },
+      previewSfx(sfxName) {
+        if (sfxName === "none") return;
+        const prev = state.activeStyle.sfx;
+        state.activeStyle.sfx = sfxName;
+        this.rotate();
+        setTimeout(() => { this.place(); state.activeStyle.sfx = prev; }, 180);
+      },
+      startBgm() {
+        this.stopBgm();
+        const ctx = this.ensure();
+        const master = ctx.createGain();
+        master.gain.value = 0.12; 
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 2500;
+        filter.Q.value = 0.5;
+        master.connect(filter);
+        filter.connect(ctx.destination);
+
+        let step = 0;
+        let alive = true;
+
+        const playPluck = (freq, vol, dur, delay, type = "triangle") => {
+          if (!freq) return;
+          const t = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(t);
+          osc.stop(t + dur + 0.1);
+        };
+
+        const bassProgression = [261.63, 196.00, 220.00, 174.61]; 
+        const melodyPool = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+        
+        let currentMelody = [];
+
+        const generatePhrase = () => {
+          const phrase = [];
+          let currentIdx = Math.floor(melodyPool.length / 2);
+          for (let i = 0; i < 16; i++) {
+            const isStrongBeat = (i % 4 === 0);
+            if (Math.random() < (isStrongBeat ? 0.7 : 0.4)) {
+              currentIdx += Math.floor(Math.random() * 3) - 1; 
+              currentIdx = Math.max(0, Math.min(melodyPool.length - 1, currentIdx));
+              phrase.push(melodyPool[currentIdx]);
+            } else {
+              phrase.push(0);
+            }
+          }
+          return phrase;
+        };
+
+        currentMelody = generatePhrase();
+
+        const tick = () => {
+          if (!alive || !this.bgmNodes) return;
+          
+          const measure = Math.floor(step / 16);
+          const beat = step % 16;
+          const chordIdx = measure % 4;
+
+          if (beat === 0 && measure % 2 === 0) {
+            currentMelody = generatePhrase();
+          }
+
+          const bassFreq = bassProgression[chordIdx];
+          const melodyFreq = currentMelody[beat];
+
+          if (beat === 0 || beat === 3 || beat === 8 || beat === 11) {
+            playPluck(bassFreq, 0.08, 0.5, 0, "sine");
+            playPluck(bassFreq * 2, 0.03, 0.3, 0, "triangle");
+          }
+          
+          if (beat % 2 === 0 && Math.random() > 0.6) {
+             const arpNote = bassFreq * (Math.random() > 0.5 ? 2 : 1.5);
+             playPluck(arpNote, 0.02, 0.2, 0, "sine");
+          }
+
+          if (melodyFreq) {
+            const delay = (Math.random() > 0.85) ? 0.06 : 0; 
+            playPluck(melodyFreq, 0.09, 0.35, delay, "triangle");
+            
+            if (Math.random() > 0.8) {
+              playPluck(melodyFreq * 1.25, 0.03, 0.25, delay, "sine");
+            }
+          }
+
+          step++;
+        };
+
+        tick();
+        const interval = setInterval(tick, 190); // 約 158 BPM 的輕快節奏
+        this.bgmNodes = {
+          master,
+          filter,
+          interval,
+          alive: () => alive,
+          shutdown: () => { alive = false; clearInterval(interval); }
+        };
+      },
+      stopBgm() {
+        if (!this.bgmNodes) return;
+        const ctx = this.ctx;
+        const t = ctx ? ctx.currentTime : 0;
+        try {
+          if (this.bgmNodes.shutdown) this.bgmNodes.shutdown();
+          this.bgmNodes.master.gain.cancelScheduledValues(t);
+          this.bgmNodes.master.gain.setValueAtTime(this.bgmNodes.master.gain.value, t);
+          this.bgmNodes.master.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+          setTimeout(() => { this.bgmNodes = null; }, 520);
+        } catch (_) {
+          this.bgmNodes = null;
+        }
+      },
+      toggleBgm() {
+        state.bgmEnabled = !state.bgmEnabled;
+        if (state.bgmEnabled) this.startBgm();
+        else this.stopBgm();
+        updateBgmButton();
+        saveGame();
       }
     };
 
-    // 背景音樂產生器 (輕柔冥想感)
-    const bgm = {
-      playing: false, interval: null, step: 0,
-      notes: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 196.00],
-      toggle() {
-        this.playing = !this.playing;
-        if (this.playing) {
-          audio.ensure();
-          ids.btnBgm.textContent = "🎵 音樂: 開";
-          ids.btnBgm.style.background = "rgba(126,232,255,0.25)";
-          ids.btnBgm.style.borderColor = "var(--accent)";
-          this.interval = setInterval(() => this.playNote(), 1800);
-          this.playNote();
-        } else {
-          ids.btnBgm.textContent = "🎵 音樂: 關";
-          ids.btnBgm.style.background = "rgba(255,255,255,0.08)";
-          ids.btnBgm.style.borderColor = "rgba(255,255,255,0.14)";
-          clearInterval(this.interval);
-        }
-      },
-      playNote() {
-        if (!this.playing || !audio.ctx) return;
-        const time = audio.ctx.currentTime;
-        const osc = audio.ctx.createOscillator();
-        const gain = audio.ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = this.notes[this.step % this.notes.length];
-        gain.gain.setValueAtTime(0, time);
-        gain.gain.linearRampToValueAtTime(0.025, time + 0.6);
-        gain.gain.exponentialRampToValueAtTime(0.001, time + 1.8);
-        osc.connect(gain); gain.connect(audio.ctx.destination);
-        osc.start(time); osc.stop(time + 2.0);
-        this.step++;
-      }
-    };
+    function updateBgmButton() {
+      ids.btnBgm.textContent = state.bgmEnabled ? "🎵 背景音樂：開" : "🎵 背景音樂：關";
+      ids.btnBgm.classList.toggle("on", state.bgmEnabled);
+    }
 
     function clone(cells) { return cells.map(([x, y]) => [x, y]); }
     function normalize(cells) {
@@ -576,7 +914,8 @@
       return normalize(cells).slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([x, y]) => `${x},${y}`).join("|");
     }
     function allRotations(base) {
-      const out = []; let cur = clone(base);
+      const out = [];
+      let cur = clone(base);
       for (let r = 0; r < 4; r++) {
         if (r > 0) cur = rotate90(cur);
         const key = hashCells(cur);
@@ -585,33 +924,20 @@
       return out;
     }
 
-    const shapePool = {
-      1: [[[0, 0]]],
-      2: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]],
-      3: [[[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]]],
-      4: [
-        [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]],
-        [[0, 0], [1, 0], [2, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]],
-        [[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [2, 0], [1, 1]],
-        [[0, 0], [1, 0], [1, 1], [2, 1]]
-      ],
-      5: [
-        [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [2, 0], [1, 1], [2, 1]],
-        [[0, 0], [0, 1], [0, 2], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1]]
-      ]
-    };
-
     function seededRandom(seed) {
       let s = seed >>> 0;
-      return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
+      return () => {
+        s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
     }
 
     function buildDifficulty(i) {
-      if (i < 6) return { w: 4, h: 3, holes: 0, minSize: 3, maxSize: 4, noSmall: true };
-      if (i < 12) return { w: 5, h: 4, holes: 0, minSize: 3, maxSize: 4, noSmall: true };
-      if (i < 18) return { w: 6, h: 5, holes: 1, minSize: 2, maxSize: 4, noSmall: false };
-      if (i < 24) return { w: 6, h: 6, holes: 2, minSize: 2, maxSize: 4, noSmall: false };
-      return { w: 7, h: 6, holes: 3, minSize: 2, maxSize: 5, noSmall: false };
+      if (i < 6) return { w: 4, h: 3, holes: 0, minSize: 3, maxSize: 4, noSmall: true, colorGroups: false };
+      if (i < 12) return { w: 5, h: 4, holes: 0, minSize: 3, maxSize: 4, noSmall: true, colorGroups: false };
+      if (i < 18) return { w: 6, h: 5, holes: 1, minSize: 2, maxSize: 4, noSmall: false, colorGroups: false };
+      if (i < 24) return { w: 6, h: 6, holes: 2, minSize: 2, maxSize: 4, noSmall: false, colorGroups: false };
+      return { w: 7, h: 6, holes: 3, minSize: 2, maxSize: 5, noSmall: false, colorGroups: true };
     }
 
     function getTimeThresholds(levelIndex, validCells) {
@@ -624,17 +950,30 @@
       };
     }
 
+    function calcStars(elapsed, thresholds) {
+      if (elapsed <= thresholds.gold) return 3;
+      if (elapsed <= thresholds.silver) return 2;
+      return 1;
+    }
+
+    function starsText(n) {
+      return "★".repeat(n) + "☆".repeat(3 - n);
+    }
+
     function createMask(w, h, holes, rng) {
       const grid = Array.from({ length: h }, () => Array.from({ length: w }, () => 1));
-      let placed = 0; let guard = 0;
+      let placed = 0;
+      let guard = 0;
       while (placed < holes && guard++ < 200) {
-        const x = Math.floor(rng() * w); const y = Math.floor(rng() * h);
+        const x = Math.floor(rng() * w);
+        const y = Math.floor(rng() * h);
         if (grid[y][x] === 0) continue;
         const neighbors = [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([nx,ny]) =>
           nx >= 0 && ny >= 0 && nx < w && ny < h && grid[ny][nx] === 1
         ).length;
         if (neighbors < 2) continue;
-        grid[y][x] = 0; placed++;
+        grid[y][x] = 0;
+        placed++;
       }
       return grid;
     }
@@ -654,15 +993,15 @@
         .map((s) => `${s.pieceId}@${s.x},${s.y}:${hashCells(s.cells)}`).join(";");
     }
 
-    // 尋找此關卡的不同解法，用於復盤展示
     function findExtraSolutions(level, primary, maxCount) {
       const solutions = [primary];
       const keys = new Set([solutionKey(primary)]);
-      if (level.pieces.length > 9) return solutions; // 避免運算過載
+      if (level.pieces.length > 9) return solutions;
       const mask = level.grid.map((row) => row.split("").map((c) => c === "1" ? 1 : 0));
       const h = mask.length, w = mask[0].length;
       const pieceShapes = level.pieces.map((p) => allRotations(p));
-      let steps = 0; const STEP_LIMIT = 8000;
+      let steps = 0;
+      const STEP_LIMIT = 12000;
 
       function backtrack(idx, used, partial) {
         if (solutions.length >= maxCount || steps++ > STEP_LIMIT) return;
@@ -689,9 +1028,75 @@
           }
         }
       }
+
       const used = Array.from({ length: h }, () => Array.from({ length: w }, () => false));
       backtrack(0, used, []);
       return solutions;
+    }
+
+    function assignColorGroups(pieceCount, rng) {
+      const groups = [];
+      if (pieceCount <= 4) {
+        for (let i = 0; i < pieceCount; i++) groups.push(i % 2);
+      } else {
+        const groupCount = 3;
+        for (let i = 0; i < pieceCount; i++) groups.push(Math.floor(rng() * groupCount));
+        for (let g = 0; g < 3; g++) {
+          if (!groups.includes(g)) groups[Math.floor(rng() * pieceCount)] = g;
+        }
+      }
+      return groups;
+    }
+
+    function countOpenCells(grid) {
+      let n = 0;
+      for (const row of grid) for (const c of row) if (c === "1") n++;
+      return n;
+    }
+
+    function validateLevel(level) {
+      const open = countOpenCells(level.grid);
+      const pieceArea = level.pieces.reduce((s, p) => s + p.length, 0);
+      if (pieceArea !== open || level.pieces.length === 0) return false;
+      if (!level.solution || level.solution.length !== level.pieces.length) return false;
+      const occ = new Set();
+      for (const s of level.solution) {
+        if (s.pieceId < 0 || s.pieceId >= level.pieces.length) return false;
+        for (const [x, y] of placeCells(s.cells, s.x, s.y)) {
+          const k = `${x},${y}`;
+          if (occ.has(k)) return false;
+          if (y < 0 || x < 0 || y >= level.grid.length || x >= level.grid[0].length) return false;
+          if (level.grid[y][x] !== "1") return false;
+          occ.add(k);
+        }
+      }
+      return occ.size === open;
+    }
+
+    function makeFallbackLevel(levelIndex) {
+      const grid = ["1111", "1111", "1111"];
+      const pieces = [
+        [[0, 0], [1, 0], [2, 0]],
+        [[0, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [0, 1]],
+        [[0, 0], [1, 0], [1, 1]]
+      ];
+      const solution = [
+        { pieceId: 0, x: 0, y: 0, cells: [[0, 0], [1, 0], [2, 0]] },
+        { pieceId: 1, x: 3, y: 0, cells: [[0, 0], [0, 1], [0, 2]] },
+        { pieceId: 2, x: 0, y: 1, cells: [[0, 0], [1, 0], [0, 1]] },
+        { pieceId: 3, x: 1, y: 2, cells: [[0, 0], [1, 0], [1, 1]] }
+      ];
+      const open = countOpenCells(grid);
+      return {
+        name: `第 ${levelIndex + 1} 關`,
+        grid,
+        pieces,
+        solution,
+        thresholds: getTimeThresholds(levelIndex, open),
+        colorGroups: null,
+        solutions: [solution]
+      };
     }
 
     function generateLevel(levelIndex) {
@@ -700,14 +1105,18 @@
       for (let attempt = 0; attempt < 80; attempt++) {
         const mask = createMask(diff.w, diff.h, diff.holes, rng);
         const used = Array.from({ length: diff.h }, () => Array.from({ length: diff.w }, () => false));
-        const pieces = []; const solution = []; const openCells = [];
+        const pieces = [];
+        const solution = [];
+        const openCells = [];
         for (let y = 0; y < diff.h; y++) {
           for (let x = 0; x < diff.w; x++) if (mask[y][x] === 1) openCells.push([x, y]);
         }
 
         for (let step = 0; step < openCells.length * 10; step++) {
           let seed = null;
-          for (const [x, y] of openCells) { if (!used[y][x]) { seed = [x, y]; break; } }
+          for (const [x, y] of openCells) {
+            if (!used[y][x]) { seed = [x, y]; break; }
+          }
           if (!seed) break;
           const remain = openCells.filter(([x, y]) => !used[y][x]).length;
           let options = [];
@@ -723,14 +1132,16 @@
           let placed = false;
           for (const opt of options) {
             for (const [bx, by] of opt.shape) {
-              const ox = seed[0] - bx; const oy = seed[1] - by;
+              const ox = seed[0] - bx;
+              const oy = seed[1] - by;
               if (!canFit(mask, used, opt.shape, ox, oy)) continue;
               const globalCells = placeCells(opt.shape, ox, oy);
               for (const [x, y] of globalCells) used[y][x] = true;
               const local = normalize(globalCells);
               pieces.push(local);
               solution.push({ pieceId: pieces.length - 1, x: ox, y: oy, cells: local });
-              placed = true; break;
+              placed = true;
+              break;
             }
             if (placed) break;
           }
@@ -743,25 +1154,21 @@
 
         const grid = mask.map((row) => row.map((v) => (v ? "1" : "0")).join(""));
         const thresholds = getTimeThresholds(levelIndex, openCells.length);
+        const colorGroups = diff.colorGroups ? assignColorGroups(pieces.length, rng) : null;
         const level = {
           name: `第 ${levelIndex + 1} 關`,
-          grid, pieces, solution, thresholds, solutions: []
+          grid,
+          pieces,
+          solution,
+          thresholds,
+          colorGroups,
+          solutions: []
         };
         level.solutions = findExtraSolutions(level, solution, 3);
-        return level;
+        if (validateLevel(level)) return level;
       }
-      
-      // Fallback
-      return {
-        name: `第 ${levelIndex + 1} 關`,
-        grid: ["1111", "1111", "1111"],
-        pieces: [[[0,0],[1,0],[2,0]], [[0,0],[0,1],[0,2]], [[0,0],[1,0],[0,1]], [[0,0],[1,0],[1,1]]],
-        solution: [
-          { pieceId: 0, x: 0, y: 0, cells: [[0,0],[1,0],[2,0]] }, { pieceId: 1, x: 3, y: 0, cells: [[0,0],[0,1],[0,2]] },
-          { pieceId: 2, x: 0, y: 1, cells: [[0,0],[1,0],[0,1]] }, { pieceId: 3, x: 1, y: 1, cells: [[0,0],[1,0],[0,1],[1,1]] }
-        ],
-        thresholds: getTimeThresholds(levelIndex, 12), solutions: []
-      };
+
+      return makeFallbackLevel(levelIndex);
     }
 
     function generateCampaign() {
@@ -772,9 +1179,15 @@
 
     function saveGame() {
       const data = {
-        tokens: state.tokens, levelIndex: state.levelIndex, solved: [...state.solved],
-        maxUnlocked: state.maxUnlocked, levelRecords: state.levelRecords,
-        unlockedRewards: state.unlockedRewards, unlockedStyles: state.unlockedStyles, activeStyle: state.activeStyle
+        tokens: state.tokens,
+        levelIndex: state.levelIndex,
+        solved: [...state.solved],
+        maxUnlocked: state.maxUnlocked,
+        levelRecords: state.levelRecords,
+        unlockedRewards: state.unlockedRewards,
+        unlockedStyles: state.unlockedStyles,
+        activeStyle: state.activeStyle,
+        bgmEnabled: state.bgmEnabled
       };
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (_) {}
     }
@@ -792,14 +1205,32 @@
         if (Array.isArray(data.unlockedRewards)) state.unlockedRewards = data.unlockedRewards;
         if (data.unlockedStyles) state.unlockedStyles = data.unlockedStyles;
         if (data.activeStyle) state.activeStyle = data.activeStyle;
+        if (typeof data.bgmEnabled === "boolean") state.bgmEnabled = data.bgmEnabled;
       } catch (_) {}
+    }
+
+    function rewardKey(reward) {
+      return `${reward.type}-${reward.name}`;
+    }
+
+    function isRewardOwned(reward) {
+      return state.unlockedRewards.some((r) => rewardKey(r) === rewardKey(reward));
+    }
+
+    function getAvailableGachaPool() {
+      return gachaPool.filter((r) => !isRewardOwned(r));
     }
 
     function showView(name) {
       ids.viewHome.classList.toggle("active", name === "home");
       ids.viewShop.classList.toggle("active", name === "shop");
       ids.viewGame.classList.toggle("active", name === "game");
-      if (name === "shop") renderGachaPreview();
+    }
+
+    function log(text) {
+      const line = document.createElement("div");
+      line.textContent = `• ${text}`;
+      ids.log.prepend(line);
     }
 
     function setMessage(text, type = "normal") {
@@ -811,29 +1242,115 @@
       const key = state.activeStyle.bgTheme in themes ? state.activeStyle.bgTheme : "default";
       const t = themes[key];
       const root = document.documentElement;
-      root.style.setProperty("--page-bg", t.pageBg); root.style.setProperty("--panel-bg", t.panelBg);
-      root.style.setProperty("--panel-border", t.panelBorder); root.style.setProperty("--board-border", t.boardBorder);
-      root.style.setProperty("--board-bg", t.boardBg); root.style.setProperty("--cell-bg", t.cellBg);
-      root.style.setProperty("--cell-blocked", t.cellBlocked); root.style.setProperty("--tray-bg", t.trayBg);
-      root.style.setProperty("--tray-border", t.trayBorder); root.style.setProperty("--glow", t.glow);
-      root.style.setProperty("--piece-filter", t.pieceFilter); root.style.setProperty("--text", t.text || "#f4f7ff");
+      root.style.setProperty("--page-bg", t.pageBg);
+      root.style.setProperty("--panel-bg", t.panelBg);
+      root.style.setProperty("--panel-border", t.panelBorder);
+      root.style.setProperty("--board-border", t.boardBorder);
+      root.style.setProperty("--board-bg", t.boardBg);
+      root.style.setProperty("--cell-bg", t.cellBg);
+      root.style.setProperty("--cell-blocked", t.cellBlocked);
+      root.style.setProperty("--tray-bg", t.trayBg);
+      root.style.setProperty("--tray-border", t.trayBorder);
+      root.style.setProperty("--glow", t.glow);
+      root.style.setProperty("--piece-filter", t.pieceFilter);
+      root.style.setProperty("--text", t.text || "#f4f7ff");
       root.style.setProperty("--muted", t.muted || "#d0daf0");
-      document.body.style.background = t.pageBg; document.body.className = t.bodyClass || "";
+      document.body.style.background = t.pageBg;
+      document.body.className = t.bodyClass || "";
     }
 
     function updateTop() {
       const unlock = state.maxUnlocked + 1;
       const rate = Math.floor((state.solved.size / state.levels.length) * 100);
-      ids.tokenTop.textContent = String(state.tokens); ids.clearTop.textContent = String(state.solved.size);
-      ids.totalTop.textContent = String(state.levels.length); ids.currentTop.textContent = String(state.levelIndex + 1);
-      ids.homeToken.textContent = String(state.tokens); ids.homeUnlock.textContent = String(Math.min(state.levels.length, unlock));
-      ids.homeRate.textContent = `${rate}%`; ids.tokenNow.textContent = String(state.tokens);
+      ids.tokenTop.textContent = String(state.tokens);
+      ids.clearTop.textContent = String(state.solved.size);
+      ids.totalTop.textContent = String(state.levels.length);
+      ids.currentTop.textContent = String(state.levelIndex + 1);
+      ids.homeToken.textContent = String(state.tokens);
+      ids.homeUnlock.textContent = String(Math.min(state.levels.length, unlock));
+      ids.homeRate.textContent = `${rate}%`;
+      ids.tokenNow.textContent = String(state.tokens);
       ids.levelNow.textContent = String(state.levelIndex + 1);
-      
-      applyTheme(); renderStyleSelectors(); renderLevelButtons();
+      applyTheme();
+      renderRewards();
+      renderLevelButtons();
+      renderGachaPreview();
       document.getElementById("btnHint").disabled = state.tokens < HINT_COST;
-      document.getElementById("btnGacha").disabled = state.tokens < GACHA_COST;
+      const avail = getAvailableGachaPool();
+      document.getElementById("btnGacha").disabled = state.tokens < GACHA_COST || avail.length === 0;
       saveGame();
+    }
+
+    function renderGachaPreview() {
+      ids.gachaPreview.innerHTML = "";
+      for (const item of gachaPool) {
+        const owned = isRewardOwned(item);
+        const card = document.createElement("div");
+        card.className = "gacha-card" + (owned ? " owned" : "");
+
+        if (item.unlock.pieceColor) {
+          const box = document.createElement("div");
+          box.className = "preview-piece";
+          for (let i = 0; i < 3; i++) {
+            const s = document.createElement("span");
+            s.style.background = item.unlock.pieceColor;
+            box.appendChild(s);
+          }
+          card.appendChild(box);
+        } else if (item.unlock.bgTheme) {
+          const sw = document.createElement("div");
+          sw.className = "preview-swatch";
+          const th = themes[item.unlock.bgTheme];
+          if (th) sw.style.background = th.pageBg;
+          card.appendChild(sw);
+        } else if (item.unlock.sfx) {
+          const box = document.createElement("div");
+          box.className = "preview-sfx";
+          const btn = document.createElement("button");
+          btn.className = "btn-sub";
+          btn.type = "button";
+          btn.textContent = "▶ 試聽";
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            audio.ensure();
+            audio.previewSfx(item.unlock.sfx);
+          });
+          box.appendChild(btn);
+          card.appendChild(box);
+        }
+
+        const name = document.createElement("div");
+        name.className = "gc-name";
+        name.textContent = item.name;
+        const type = document.createElement("div");
+        type.className = "gc-type";
+        type.textContent = item.type;
+        card.appendChild(name);
+        card.appendChild(type);
+        if (owned) {
+          const tag = document.createElement("div");
+          tag.className = "gc-owned";
+          tag.textContent = "已獲得";
+          card.appendChild(tag);
+        }
+        ids.gachaPreview.appendChild(card);
+      }
+    }
+
+    function renderRewards() {
+      ids.rewardList.innerHTML = "";
+      if (state.unlockedRewards.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "尚未獲得獎勵";
+        ids.rewardList.appendChild(li);
+        return;
+      }
+      for (const reward of state.unlockedRewards) {
+        const li = document.createElement("li");
+        li.textContent = `${reward.type}：${reward.name}`;
+        ids.rewardList.appendChild(li);
+      }
+      renderStyleSelectors();
     }
 
     function renderStyleSelectors() {
@@ -841,7 +1358,8 @@
         el.innerHTML = "";
         for (const item of list) {
           const op = document.createElement("option");
-          op.value = item.value; op.textContent = item.name;
+          op.value = item.value;
+          op.textContent = item.name;
           if (item.value === activeValue) op.selected = true;
           el.appendChild(op);
         }
@@ -854,49 +1372,31 @@
     function renderLevelButtons() {
       ids.levelSelect.innerHTML = "";
       const unlock = state.maxUnlocked + 1;
-      const calcStarsStr = n => "★".repeat(n) + "☆".repeat(3 - n);
       for (let i = 0; i < state.levels.length; i++) {
         const btn = document.createElement("button");
         btn.className = "level-btn";
-        btn.innerHTML = `${i + 1}<span class="lv-stars">${state.levelRecords[i] ? calcStarsStr(state.levelRecords[i].bestStars) : ""}</span>`;
+        btn.innerHTML = `${i + 1}<span class="lv-stars">${state.levelRecords[i] ? starsText(state.levelRecords[i].bestStars) : ""}</span>`;
         if (state.solved.has(i)) btn.classList.add("cleared");
-        if (i >= unlock) { btn.classList.add("locked"); btn.disabled = true; }
-        else {
-          btn.addEventListener("click", () => { audio.click(); state.levelIndex = i; startLevel(); showView("game"); });
+        if (i >= unlock) {
+          btn.classList.add("locked");
+          btn.disabled = true;
+        } else {
+          btn.addEventListener("click", () => {
+            state.levelIndex = i;
+            startLevel();
+            showView("game");
+          });
         }
         ids.levelSelect.appendChild(btn);
       }
     }
 
-    function getAvailableGacha() {
-      return gachaPool.filter(item => !state.unlockedRewards.some(r => r.name === item.name));
-    }
-
-    function renderGachaPreview() {
-      const container = document.getElementById("gachaPreview");
-      container.innerHTML = "";
-      const available = getAvailableGacha();
-      if (available.length === 0) {
-        container.innerHTML = "<div class='small' style='color:var(--ok); font-size:16px;'>🎉 獎池已全數抽完！恭喜收集齊全！</div>";
-        document.getElementById("btnGacha").disabled = true;
-        return;
-      }
-      document.getElementById("btnGacha").disabled = state.tokens < GACHA_COST;
-      available.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "gacha-item";
-        let iconHTML = `<span class="gacha-icon">🎁</span>`;
-        if (item.unlock.pieceColor) iconHTML = `<div class="gacha-color" style="background:${item.unlock.pieceColor}"></div>`;
-        else if (item.unlock.bgTheme) iconHTML = `<span class="gacha-icon">🖼️</span>`;
-        else if (item.unlock.sfx) iconHTML = `<span class="gacha-icon">🔊</span>`;
-        div.innerHTML = `${iconHTML} <span>${item.name}</span>`;
-        container.appendChild(div);
-      });
-    }
-
     function currentLevel() { return state.levels[state.levelIndex]; }
-    function getElapsedSec() { return state.levelStartMs ? (performance.now() - state.levelStartMs) / 1000 : 0; }
-    const starsText = n => "★".repeat(n) + "☆".repeat(3 - n);
+
+    function getElapsedSec() {
+      if (!state.levelStartMs) return 0;
+      return (performance.now() - state.levelStartMs) / 1000;
+    }
 
     function startTimer() {
       stopTimer();
@@ -907,22 +1407,38 @@
       ids.bronzeTime.textContent = `${level.thresholds.bronze}s`;
       const rec = state.levelRecords[state.levelIndex];
       ids.bestRecord.textContent = rec ? `${rec.bestTime.toFixed(1)}s ${starsText(rec.bestStars)}` : "—";
-      state.timerInterval = setInterval(() => { ids.timerNow.textContent = `${getElapsedSec().toFixed(1)}s`; }, 100);
+      state.timerInterval = setInterval(() => {
+        ids.timerNow.textContent = `${getElapsedSec().toFixed(1)}s`;
+      }, 100);
     }
-    function stopTimer() { if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
 
     function buildBoard() {
       const level = currentLevel();
-      const rows = level.grid.length; const cols = level.grid[0].length;
+      const rows = level.grid.length;
+      const cols = level.grid[0].length;
       ids.board.innerHTML = "";
       ids.board.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
       ids.board.style.gridTemplateRows = `repeat(${rows}, var(--cell))`;
-      ids.goalText.textContent = `目標：完整填滿這 ${level.name} 的所有有效格`;
+      
+      let goal = `目標：${level.name} — 100% 填滿有效格`;
+      // 若關卡包含群組限制，則更新目標說明文字
+      if (level.colorGroups) goal += " · 同記號(同色系)積木須邊緣相連";
+      ids.goalText.textContent = goal;
+      
       let target = 0;
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
           const cell = document.createElement("div");
-          cell.className = "cell"; cell.dataset.x = String(x); cell.dataset.y = String(y);
+          cell.className = "cell";
+          cell.dataset.x = String(x);
+          cell.dataset.y = String(y);
           if (level.grid[y][x] !== "1") cell.classList.add("blocked");
           else target++;
           ids.board.appendChild(cell);
@@ -931,7 +1447,33 @@
       ids.board.dataset.target = String(target);
     }
 
+    function pieceColor(piece) {
+      return state.activeStyle.pieceColor;
+    }
+
+    function solutionPieceColor(pieceId) {
+      return PIECE_PALETTE[pieceId % PIECE_PALETTE.length];
+    }
+
+    function clearAllPieceElements() {
+      ids.playArea.querySelectorAll(".piece").forEach((el) => el.remove());
+    }
+
     function pieceById(id) { return state.pieces.find((p) => p.id === id); }
+
+    // 取得積木的記號符號與色相偏移 (支援自訂顏色的同色連通機制)
+    function getPieceStyle(pieceId) {
+      const level = currentLevel();
+      if (!level.colorGroups) return { symbol: "", hue: 0 };
+      const group = level.colorGroups[pieceId];
+      if (group === undefined) return { symbol: "", hue: 0 };
+      const symbols = ["●", "■", "▲", "◆", "★", "✚"];
+      const hueShifts = [0, 45, -45, 90, -90, 135];
+      return {
+        symbol: symbols[group % symbols.length],
+        hue: hueShifts[group % hueShifts.length]
+      };
+    }
 
     function renderPiece(piece) {
       const old = document.getElementById(`piece-${piece.id}`);
@@ -943,14 +1485,33 @@
       if (state.selectedPieceId === piece.id) el.classList.add("selected");
       el.dataset.id = String(piece.id);
       const b = bounds(piece.cells);
-      el.style.width = `${b.w * CELL}px`; el.style.height = `${b.h * CELL}px`;
-      el.style.left = `${piece.pixelX}px`; el.style.top = `${piece.pixelY}px`;
+      el.style.width = `${b.w * CELL}px`;
+      el.style.height = `${b.h * CELL}px`;
+      el.style.left = `${piece.pixelX}px`;
+      el.style.top = `${piece.pixelY}px`;
+      
+      const pStyle = getPieceStyle(piece.id);
+      const color = pieceColor(piece);
+      
+      // 寫入 CSS 變數供外部的 filter 效果抓取色相值
+      el.style.setProperty('--piece-hue', `${pStyle.hue}deg`);
       
       for (const [x, y] of piece.cells) {
         const c = document.createElement("div");
         c.className = "piece-cell";
-        c.style.left = `${x * CELL}px`; c.style.top = `${y * CELL}px`;
-        c.style.background = state.activeStyle.pieceColor;
+        c.style.left = `${x * CELL}px`;
+        c.style.top = `${y * CELL}px`;
+        c.style.background = color;
+        // 如果有記號符號，就顯示在方塊正中間
+        if (pStyle.symbol) {
+          c.textContent = pStyle.symbol;
+          c.style.display = "flex";
+          c.style.alignItems = "center";
+          c.style.justifyContent = "center";
+          c.style.color = "rgba(255,255,255,0.7)";
+          c.style.fontSize = "18px";
+          c.style.fontWeight = "bold";
+        }
         el.appendChild(c);
       }
       el.addEventListener("pointerdown", onPieceDown);
@@ -960,32 +1521,40 @@
     function getTrayOrigin() {
       const play = ids.playArea.getBoundingClientRect();
       const tray = ids.tray.getBoundingClientRect();
-      return { x: tray.left - play.left + 10, y: tray.top - play.top + 10 };
+      return { x: tray.left - play.left + 8, y: tray.top - play.top + 8 };
     }
 
     function relayoutUnplacedPieces() {
       const origin = getTrayOrigin();
-      const trayW = Math.max(220, ids.tray.clientWidth - 20);
-      let tx = 0, ty = 0, maxY = 140;
+      const trayW = Math.max(200, ids.tray.clientWidth - 16);
+      let tx = 0, ty = 0;
+      let maxY = 120;
       for (const p of state.pieces) {
         if (p.placed) continue;
         const b = bounds(p.cells);
-        if (tx + b.w * CELL > trayW) { tx = 0; ty += 110; }
-        p.pixelX = origin.x + tx; p.pixelY = origin.y + ty;
-        tx += b.w * CELL + 14; maxY = Math.max(maxY, ty + b.h * CELL + 30);
+        if (tx + b.w * CELL > trayW) { tx = 0; ty += 100; }
+        p.traySlot = { tx, ty };
+        p.pixelX = origin.x + tx;
+        p.pixelY = origin.y + ty;
+        tx += b.w * CELL + 12;
+        maxY = Math.max(maxY, ty + b.h * CELL + 24);
       }
       ids.tray.style.minHeight = `${maxY}px`;
     }
 
     function buildPieces() {
-      // 修復幽靈積木 Bug：清空畫面上舊有的 DOM 積木元件
-      document.querySelectorAll('.piece').forEach(el => el.remove());
+      clearAllPieceElements();
       state.pieces = [];
       const level = currentLevel();
       for (let i = 0; i < level.pieces.length; i++) {
         state.pieces.push({
-          id: i, cells: normalize(clone(level.pieces[i])),
-          pixelX: 0, pixelY: 0, placed: false, boardPos: null
+          id: i,
+          cells: normalize(clone(level.pieces[i])),
+          traySlot: { tx: 0, ty: 0 },
+          pixelX: 0,
+          pixelY: 0,
+          placed: false,
+          boardPos: null
         });
       }
       relayoutUnplacedPieces();
@@ -996,13 +1565,19 @@
     function onPieceDown(e) {
       e.preventDefault();
       const id = Number(e.currentTarget.dataset.id);
-      const p = pieceById(id); if (!p) return;
+      const p = pieceById(id);
+      if (!p) return;
       state.selectedPieceId = id;
       const rect = ids.playArea.getBoundingClientRect();
       state.dragging = {
-        id, ox: e.clientX - rect.left - p.pixelX, oy: e.clientY - rect.top - p.pixelY,
-        startX: e.clientX, startY: e.clientY, startMs: performance.now(),
-        moved: false, pointerId: e.pointerId
+        id,
+        ox: e.clientX - rect.left - p.pixelX,
+        oy: e.clientY - rect.top - p.pixelY,
+        startX: e.clientX,
+        startY: e.clientY,
+        startMs: performance.now(),
+        moved: false,
+        pointerId: e.pointerId
       };
       e.currentTarget.setPointerCapture(e.pointerId);
       document.getElementById("btnRotate").disabled = false;
@@ -1011,10 +1586,12 @@
 
     function pointerMove(e) {
       if (!state.dragging || e.pointerId !== state.dragging.pointerId) return;
-      const dx = e.clientX - state.dragging.startX; const dy = e.clientY - state.dragging.startY;
+      const dx = e.clientX - state.dragging.startX;
+      const dy = e.clientY - state.dragging.startY;
       if (Math.hypot(dx, dy) > TAP_MOVE_PX) state.dragging.moved = true;
       if (!state.dragging.moved) return;
-      const p = pieceById(state.dragging.id); if (!p) return;
+      const p = pieceById(state.dragging.id);
+      if (!p) return;
       const rect = ids.playArea.getBoundingClientRect();
       p.pixelX = e.clientX - rect.left - state.dragging.ox;
       p.pixelY = e.clientY - rect.top - state.dragging.oy;
@@ -1034,7 +1611,9 @@
         if (other.id === piece.id || !other.placed) continue;
         const otherCells = placeCells(other.cells, other.boardPos.x, other.boardPos.y);
         for (const [x1, y1] of local) {
-          for (const [x2, y2] of otherCells) if (x1 === x2 && y1 === y2) return false;
+          for (const [x2, y2] of otherCells) {
+            if (x1 === x2 && y1 === y2) return false;
+          }
         }
       }
       return true;
@@ -1045,39 +1624,54 @@
       const playRect = ids.playArea.getBoundingClientRect();
       const relX = piece.pixelX - (boardRect.left - playRect.left);
       const relY = piece.pixelY - (boardRect.top - playRect.top);
-      const gx = Math.round(relX / CELL); const gy = Math.round(relY / CELL);
+      const gx = Math.round(relX / CELL);
+      const gy = Math.round(relY / CELL);
       if (validPlacement(piece, gx, gy)) {
         piece.pixelX = (boardRect.left - playRect.left) + gx * CELL;
         piece.pixelY = (boardRect.top - playRect.top) + gy * CELL;
-        piece.placed = true; piece.boardPos = { x: gx, y: gy };
+        piece.placed = true;
+        piece.boardPos = { x: gx, y: gy };
         audio.place();
       } else {
-        piece.placed = false; piece.boardPos = null;
+        piece.placed = false;
+        piece.boardPos = null;
         relayoutUnplacedPieces();
       }
     }
 
     function pointerUp(e) {
       if (!state.dragging || e.pointerId !== state.dragging.pointerId) return;
-      const drag = state.dragging; state.dragging = null;
-      const p = pieceById(drag.id); if (!p) return;
+      const drag = state.dragging;
+      state.dragging = null;
+      const p = pieceById(drag.id);
+      if (!p) return;
 
       const elapsed = performance.now() - drag.startMs;
-      if (!drag.moved && elapsed < TAP_MS) { rotatePiece(p.id); return; }
+      if (!drag.moved && elapsed < TAP_MS) {
+        rotatePiece(p.id);
+        return;
+      }
 
-      snapPiece(p); renderPiece(p);
-      updateFill(); checkClear();
+      snapPiece(p);
+      renderPiece(p);
+      updateFill();
+      checkClear();
     }
 
     function rotatePiece(id) {
-      const p = pieceById(id); if (!p) return;
+      const p = pieceById(id);
+      if (!p) return;
       const old = clone(p.cells);
       p.cells = rotate90(p.cells);
       if (p.placed && p.boardPos && !validPlacement(p, p.boardPos.x, p.boardPos.y)) {
-        p.cells = old; setMessage("此方向會碰撞或超出範圍。", "warn"); audio.error(); return;
+        p.cells = old;
+        setMessage("此方向會碰撞或超出範圍。", "warn");
+        return;
       }
-      audio.rotate(); renderPiece(p);
-      updateFill(); checkClear();
+      audio.rotate();
+      renderPiece(p);
+      updateFill();
+      checkClear();
     }
 
     function updateFill() {
@@ -1096,36 +1690,84 @@
 
     function allCovered() {
       const level = currentLevel();
-      let occCount = 0;
+      const occ = new Set();
       for (const p of state.pieces) {
         if (!p.placed || !p.boardPos) return false;
-        occCount += p.cells.length;
+        for (const [x, y] of placeCells(p.cells, p.boardPos.x, p.boardPos.y)) occ.add(`${x},${y}`);
       }
-      return occCount === Number(ids.board.dataset.target);
+      let target = 0;
+      for (let y = 0; y < level.grid.length; y++) {
+        for (let x = 0; x < level.grid[0].length; x++) {
+          if (level.grid[y][x] === "1") {
+            target++;
+            if (!occ.has(`${x},${y}`)) return false;
+          }
+        }
+      }
+      return target === occ.size;
+    }
+
+    function checkColorConnectivity() {
+      const level = currentLevel();
+      if (!level.colorGroups) return true;
+      const groups = {};
+      for (const p of state.pieces) {
+        if (!p.placed || !p.boardPos) continue;
+        const g = level.colorGroups[p.id];
+        if (!groups[g]) groups[g] = [];
+        for (const [x, y] of placeCells(p.cells, p.boardPos.x, p.boardPos.y)) {
+          groups[g].push([x, y]);
+        }
+      }
+      for (const cells of Object.values(groups)) {
+        if (cells.length === 0) continue;
+        const set = new Set(cells.map(([x, y]) => `${x},${y}`));
+        const stack = [cells[0]];
+        const seen = new Set([`${cells[0][0]},${cells[0][1]}`]);
+        while (stack.length) {
+          const [x, y] = stack.pop();
+          for (const [nx, ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+            const k = `${nx},${ny}`;
+            if (set.has(k) && !seen.has(k)) { seen.add(k); stack.push([nx, ny]); }
+          }
+        }
+        if (seen.size !== set.size) return false;
+      }
+      return true;
     }
 
     function renderMiniBoard(solutionIdx) {
       const level = currentLevel();
-      const solutions = level.solutions.length ? level.solutions : [level.solution];
+      const solutions = level._perspectiveSolutions || (level.solutions.length ? level.solutions : [level.solution]);
       const sol = solutions[solutionIdx] || solutions[0];
-      const rows = level.grid.length; const cols = level.grid[0].length;
+      const rows = level.grid.length;
+      const cols = level.grid[0].length;
       ids.miniBoard.innerHTML = "";
-      ids.miniBoard.style.gridTemplateColumns = `repeat(${cols}, 22px)`;
-      
+      ids.miniBoard.style.gridTemplateColumns = `repeat(${cols}, 16px)`;
       const colorMap = {};
-      // 使用彩虹盤確保每個積木獨立顯眼，解決復盤長一樣的問題
-      const palette = ["#ff595e", "#ffca3a", "#8ac926", "#1982c4", "#6a4c93", "#f15bb5", "#00bbf9", "#00f5d4", "#f8961e", "#43aa8b"];
       for (const s of sol) {
-        const c = palette[s.pieceId % palette.length];
-        for (const [x, y] of placeCells(s.cells, s.x, s.y)) colorMap[`${x},${y}`] = c;
+        const c = solutionPieceColor(s.pieceId);
+        const pStyle = getPieceStyle(s.pieceId);
+        for (const [x, y] of placeCells(s.cells, s.x, s.y)) colorMap[`${x},${y}`] = { c, hue: pStyle.hue, symbol: pStyle.symbol };
       }
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
           const cell = document.createElement("div");
           cell.className = "mini-cell";
-          cell.style.width = "22px"; cell.style.height = "22px";
           if (level.grid[y][x] !== "1") cell.classList.add("blocked");
-          else if (colorMap[`${x},${y}`]) cell.style.background = colorMap[`${x},${y}`];
+          else if (colorMap[`${x},${y}`]) {
+             const info = colorMap[`${x},${y}`];
+             cell.style.background = info.c;
+             if (info.hue !== 0) cell.style.filter = `hue-rotate(${info.hue}deg)`;
+             if (info.symbol) {
+                 cell.textContent = info.symbol;
+                 cell.style.display = "flex";
+                 cell.style.alignItems = "center";
+                 cell.style.justifyContent = "center";
+                 cell.style.color = "rgba(255,255,255,0.7)";
+                 cell.style.fontSize = "8px"; // 迷你板文字縮小
+             }
+          }
           ids.miniBoard.appendChild(cell);
         }
       }
@@ -1134,189 +1776,242 @@
     function showPerspectivePanel() {
       const level = currentLevel();
       const solutions = level.solutions.length ? level.solutions : [level.solution];
+      const unique = [];
+      const seen = new Set();
+      for (const sol of solutions) {
+        const k = solutionKey(sol);
+        if (!seen.has(k)) { seen.add(k); unique.push(sol); }
+      }
       ids.solutionTabs.innerHTML = "";
-      solutions.forEach((_, i) => {
+      state.perspectiveSolutionIdx = 0;
+      if (unique.length <= 1) {
+        level._perspectiveSolutions = unique.length ? unique : [level.solution];
+        ids.solutionTabs.innerHTML = "";
+        const note = document.createElement("p");
+        note.className = "small";
+        note.style.margin = "0 0 8px";
+        note.textContent = unique.length <= 1 ? "此關目前僅找到一種解法" : "";
+        ids.solutionTabs.appendChild(note);
+        document.getElementById("perspectivePanel").style.display = "block";
+        renderMiniBoard(0);
+        return;
+      }
+      unique.forEach((_, i) => {
         const btn = document.createElement("button");
         btn.className = i === 0 ? "active btn-sub" : "btn-sub";
-        btn.textContent = `解法 ${String.fromCharCode(65 + i)}`;
+        btn.textContent = `方案 ${String.fromCharCode(65 + i)}`;
         btn.addEventListener("click", () => {
-          audio.click();
+          state.perspectiveSolutionIdx = i;
           ids.solutionTabs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === i));
+          level._perspectiveSolutions = unique;
           renderMiniBoard(i);
         });
         ids.solutionTabs.appendChild(btn);
       });
-      document.getElementById("perspectivePanel").style.display = solutions.length > 1 ? "block" : "none";
+      level._perspectiveSolutions = unique;
+      document.getElementById("perspectivePanel").style.display = "block";
       renderMiniBoard(0);
+    }
+
+    function showWinModal(firstClear, stars, elapsed) {
+      const hasNext = state.levelIndex < state.levels.length - 1 &&
+        state.levelIndex <= state.maxUnlocked;
+      ids.winStars.textContent = starsText(stars);
+      const rec = state.levelRecords[state.levelIndex];
+      let text = `耗時 ${elapsed.toFixed(1)} 秒 · 獲得 ${starsText(stars)}`;
+      if (rec && elapsed <= rec.bestTime + 0.05) text += " · 刷新最佳紀錄！";
+      if (firstClear) text += ` · 首次通關 +${TOKEN_PER_CLEAR} 金星`;
+      ids.winText.textContent = text;
+      document.getElementById("btnModalNext").style.display = hasNext ? "inline-block" : "none";
+      showPerspectivePanel();
+      ids.winModal.classList.add("show");
+      ids.winModal.setAttribute("aria-hidden", "false");
+    }
+
+    function hideWinModal() {
+      ids.winModal.classList.remove("show");
+      ids.winModal.setAttribute("aria-hidden", "true");
     }
 
     function checkClear() {
       if (!allCovered()) return;
+      if (!checkColorConnectivity()) {
+        setMessage("同記號的積木必須邊緣相連，請調整擺放。", "warn");
+        return;
+      }
       stopTimer();
       const elapsed = getElapsedSec();
       const level = currentLevel();
       const stars = calcStars(elapsed, level.thresholds);
-      
-      // 確保過關音效先播放
       audio.win();
 
-      // 將畫面更新邏輯推遲，避免拖曳事件阻塞畫面渲染
-      setTimeout(() => {
-        try {
-          const firstClear = !state.solved.has(state.levelIndex);
-          if (firstClear) {
-            state.solved.add(state.levelIndex); state.tokens += TOKEN_PER_CLEAR;
-            if (state.levelIndex === state.maxUnlocked && state.maxUnlocked < state.levels.length - 1) state.maxUnlocked++;
-          }
-
-          const prev = state.levelRecords[state.levelIndex];
-          if (!prev || stars > prev.bestStars || (stars === prev.bestStars && elapsed < prev.bestTime)) {
-            state.levelRecords[state.levelIndex] = { bestTime: elapsed, bestStars: stars };
-          }
-
-          ids.winStars.textContent = starsText(stars);
-          
-          // 改用 innerHTML 確保所有瀏覽器都能安全插入多行與換行
-          let textHtml = `耗時 ${elapsed.toFixed(1)} 秒 · 獲得 ${starsText(stars)}`;
-          if (prev && elapsed <= prev.bestTime + 0.05) textHtml += "<br><span style='color:var(--warn)'>破紀錄！刷新最佳成績！</span>";
-          if (firstClear) textHtml += `<br><span style='color:var(--ok)'>首次通關獎勵 +${TOKEN_PER_CLEAR} 金星代幣</span>`;
-          ids.winText.innerHTML = textHtml;
-          
-          const hasNext = state.levelIndex < state.levels.length - 1 && state.levelIndex <= state.maxUnlocked;
-          document.getElementById("btnModalNext").style.display = hasNext ? "inline-block" : "none";
-          
-          showPerspectivePanel();
-          
-          // 雙重保證介面必定彈出
-          ids.winModal.classList.add("show"); 
-          ids.winModal.setAttribute("aria-hidden", "false");
-          ids.winModal.style.display = "flex"; // 強制設定樣式覆蓋異常
-          
-          updateTop();
-        } catch (err) {
-          console.error("過關結算發生錯誤:", err);
-          alert("過關顯示發生異常，請重試: " + err.message);
+      const firstClear = !state.solved.has(state.levelIndex);
+      if (firstClear) {
+        state.solved.add(state.levelIndex);
+        state.tokens += TOKEN_PER_CLEAR;
+        if (state.levelIndex === state.maxUnlocked && state.maxUnlocked < state.levels.length - 1) {
+          state.maxUnlocked++;
         }
-      }, 50);
-    }
-    
-    function calcStars(elapsed, thresholds) {
-      if (elapsed <= thresholds.gold) return 3;
-      if (elapsed <= thresholds.silver) return 2;
-      return 1;
+        log(`通關第 ${state.levelIndex + 1} 關，獲得 ${TOKEN_PER_CLEAR} 金星。`);
+      }
+
+      const prev = state.levelRecords[state.levelIndex];
+      if (!prev || stars > prev.bestStars || (stars === prev.bestStars && elapsed < prev.bestTime)) {
+        state.levelRecords[state.levelIndex] = { bestTime: elapsed, bestStars: stars };
+      }
+
+      showWinModal(firstClear, stars, elapsed);
+      updateTop();
     }
 
     function startLevel() {
-      ids.winModal.classList.remove("show");
-      ids.winModal.style.display = ""; // 遊戲開始時清空強制顯示樣式
+      hideWinModal();
       buildBoard();
       requestAnimationFrame(() => {
-        buildPieces(); startTimer();
+        buildPieces();
+        startTimer();
         setMessage("輕觸旋轉 · 長按拖曳放置。100% 填滿即通關。");
         updateTop();
       });
     }
 
-    function resetLevel() { startLevel(); setMessage("已重置本關積木。", "normal"); }
-
-    function gacha() {
-      const available = getAvailableGacha();
-      if (available.length === 0) {
-        ids.shopMsg.textContent = "獎池已抽完！你已獲得所有外觀。"; ids.shopMsg.style.color = "var(--ok)";
-        audio.error(); return;
-      }
-      if (state.tokens < GACHA_COST) {
-        ids.shopMsg.textContent = "金星不足，無法抽獎。"; ids.shopMsg.style.color = "var(--danger)";
-        audio.error(); return;
-      }
-      
-      state.tokens -= GACHA_COST;
-      const total = available.reduce((s, i) => s + i.weight, 0);
-      let r = Math.random() * total;
-      let reward = available[available.length - 1];
-      for (const i of available) { r -= i.weight; if (r <= 0) { reward = i; break; } }
-      
-      const key = `${reward.type}-${reward.name}`;
-      state.unlockedRewards.push({ type: reward.type, name: reward.name });
-      
-      if (reward.unlock.pieceColor) state.unlockedStyles.pieceColor.push({ id: key, name: reward.name, value: reward.unlock.pieceColor });
-      if (reward.unlock.bgTheme) state.unlockedStyles.bgTheme.push({ id: key, name: reward.name, value: reward.unlock.bgTheme });
-      if (reward.unlock.sfx) state.unlockedStyles.sfx.push({ id: key, name: reward.name, value: reward.unlock.sfx });
-      
-      ids.shopMsg.textContent = `🎊 抽中新物品：${reward.type}「${reward.name}」！`;
-      ids.shopMsg.style.color = "var(--ok)";
-      audio.gacha();
-      for (const p of state.pieces) renderPiece(p);
-      updateTop(); renderGachaPreview();
+    function resetLevel() {
+      startLevel();
+      setMessage("已重置本關。", "normal");
     }
 
-    function useHint() {
-      if (state.tokens < HINT_COST) { setMessage("金星不足，無法使用提示。", "danger"); audio.error(); return; }
-      const level = currentLevel();
-      const target = level.solution.find((s) => { const piece = pieceById(s.pieceId); return piece && !piece.placed; });
-      if (!target) { setMessage("沒有可提示的未放置積木。", "warn"); audio.error(); return; }
-      const piece = pieceById(target.pieceId); if (!piece) return;
-      
-      state.tokens -= HINT_COST;
-      piece.cells = normalize(clone(level.pieces[target.pieceId]));
-      const bRect = ids.board.getBoundingClientRect(); const pRect = ids.playArea.getBoundingClientRect();
-      piece.pixelX = (bRect.left - pRect.left) + target.x * CELL;
-      piece.pixelY = (bRect.top - pRect.top) + target.y * CELL;
-      piece.placed = true; piece.boardPos = { x: target.x, y: target.y };
-      state.selectedPieceId = piece.id;
-      audio.place(); renderPiece(piece); updateFill(); checkClear();
-      setMessage(`提示：已為您自動放置一塊積木。`, "ok");
+    function goToNextLevel() {
+      hideWinModal();
+      if (!state.solved.has(state.levelIndex)) return;
+      if (state.levelIndex >= state.levels.length - 1) {
+        setMessage("你已完成全部 30 關！", "ok");
+        showView("home");
+        return;
+      }
+      if (state.levelIndex <= state.maxUnlocked) {
+        state.levelIndex++;
+        startLevel();
+        showView("game");
+      }
+    }
+
+    function weightedDraw(pool) {
+      const total = pool.reduce((s, i) => s + i.weight, 0);
+      let r = Math.random() * total;
+      for (const i of pool) { r -= i.weight; if (r <= 0) return i; }
+      return pool[pool.length - 1];
+    }
+
+    function gacha() {
+      const available = getAvailableGachaPool();
+      if (available.length === 0) {
+        ids.shopMsg.textContent = "抽獎池已全部解鎖！";
+        ids.shopMsg.style.color = "var(--warn)";
+        return;
+      }
+      if (state.tokens < GACHA_COST) {
+        ids.shopMsg.textContent = "金星不足，無法抽獎。";
+        ids.shopMsg.style.color = "var(--danger)";
+        return;
+      }
+      state.tokens -= GACHA_COST;
+      const reward = weightedDraw(available);
+      const key = rewardKey(reward);
+      state.unlockedRewards.push({ type: reward.type, name: reward.name });
+      if (reward.unlock.pieceColor) {
+        state.unlockedStyles.pieceColor.push({ id: key, name: reward.name, value: reward.unlock.pieceColor });
+      }
+      if (reward.unlock.bgTheme) {
+        state.unlockedStyles.bgTheme.push({ id: key, name: reward.name, value: reward.unlock.bgTheme });
+      }
+      if (reward.unlock.sfx) {
+        state.unlockedStyles.sfx.push({ id: key, name: reward.name, value: reward.unlock.sfx });
+      }
+      ids.shopMsg.textContent = `抽中：${reward.type}「${reward.name}」`;
+      ids.shopMsg.style.color = "var(--ok)";
+      log(`花費 ${GACHA_COST} 金星抽獎，獲得 ${reward.name}。`);
+      for (const p of state.pieces) renderPiece(p);
       updateTop();
     }
 
-    // 全局事件綁定
+    function useHint() {
+      if (state.tokens < HINT_COST) {
+        setMessage("金星不足，無法使用提示。", "danger");
+        return;
+      }
+      const level = currentLevel();
+      const target = level.solution.find((s) => {
+        const piece = pieceById(s.pieceId);
+        return piece && !piece.placed;
+      });
+      if (!target) {
+        setMessage("沒有可提示的未放置積木。", "warn");
+        return;
+      }
+      const piece = pieceById(target.pieceId);
+      if (!piece) return;
+      state.tokens -= HINT_COST;
+      piece.cells = normalize(clone(target.cells));
+      const boardRect = ids.board.getBoundingClientRect();
+      const playRect = ids.playArea.getBoundingClientRect();
+      piece.pixelX = (boardRect.left - playRect.left) + target.x * CELL;
+      piece.pixelY = (boardRect.top - playRect.top) + target.y * CELL;
+      piece.placed = true;
+      piece.boardPos = { x: target.x, y: target.y };
+      state.selectedPieceId = piece.id;
+      audio.place();
+      renderPiece(piece);
+      updateFill();
+      checkClear();
+      setMessage(`提示：已放置積木 #${piece.id + 1}。`, "ok");
+      log(`花費 ${HINT_COST} 金星使用提示（第 ${state.levelIndex + 1} 關）。`);
+      updateTop();
+    }
+
+    function applySelectedStyle() {
+      state.activeStyle = {
+        pieceColor: document.getElementById("selPieceColor").value,
+        bgTheme: document.getElementById("selBgTheme").value,
+        sfx: document.getElementById("selSfx").value
+      };
+      for (const p of state.pieces) renderPiece(p);
+      updateTop();
+      ids.shopMsg.textContent = "已套用外觀/音效。";
+      ids.shopMsg.style.color = "var(--ok)";
+    }
+
     document.addEventListener("pointermove", pointerMove);
     document.addEventListener("pointerup", pointerUp);
     document.addEventListener("pointercancel", pointerUp);
 
-    const btnEvents = {
-      "btnBackHome": () => { stopTimer(); ids.winModal.classList.remove("show"); ids.winModal.style.display = ""; showView("home"); },
-      "btnRotate": () => {
-        if (state.selectedPieceId === null) { setMessage("請先點選一塊積木再旋轉。", "warn"); audio.error(); return; }
-        rotatePiece(state.selectedPieceId);
-      },
-      "btnModalNext": () => {
-        ids.winModal.classList.remove("show"); ids.winModal.style.display = "";
-        if (state.levelIndex <= state.maxUnlocked) { state.levelIndex++; startLevel(); showView("game"); }
-      },
-      "btnModalRetry": () => { ids.winModal.classList.remove("show"); ids.winModal.style.display = ""; resetLevel(); },
-      "btnModalHome": () => { ids.winModal.classList.remove("show"); ids.winModal.style.display = ""; showView("home"); },
-      "btnStart": () => { updateTop(); showView("home"); },
-      "btnContinue": () => { startLevel(); showView("game"); },
-      "btnToShop": () => showView("shop"),
-      "btnShopBack": () => { ids.shopMsg.textContent=""; showView("home"); },
-      "btnApplyStyle": () => {
-        state.activeStyle = { pieceColor: document.getElementById("selPieceColor").value, bgTheme: document.getElementById("selBgTheme").value, sfx: document.getElementById("selSfx").value };
-        for (const p of state.pieces) renderPiece(p); updateTop();
-        ids.shopMsg.textContent = "已為您套用所選的外觀與音效。"; ids.shopMsg.style.color = "var(--ok)";
-      },
-      "btnGacha": gacha,
-      "btnHint": useHint,
-      "btnRestart": resetLevel,
-      "btnBgm": () => bgm.toggle()
-    };
-
-    for (const [id, handler] of Object.entries(btnEvents)) {
-      document.getElementById(id).addEventListener("click", handler);
-    }
-    
-    // 將基礎點擊音效綁定到所有按鈕 (除了特殊按鈕)
-    document.querySelectorAll('button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (!['btnGacha', 'btnBgm', 'btnRotate', 'btnHint'].includes(btn.id)) audio.click();
-      });
+    document.getElementById("btnBackHome").addEventListener("click", () => { stopTimer(); hideWinModal(); showView("home"); });
+    document.getElementById("btnRotate").addEventListener("click", () => {
+      if (state.selectedPieceId === null) { setMessage("請先點選一塊積木。", "warn"); return; }
+      rotatePiece(state.selectedPieceId);
     });
+    document.getElementById("btnModalNext").addEventListener("click", goToNextLevel);
+    document.getElementById("btnModalRetry").addEventListener("click", () => { hideWinModal(); resetLevel(); });
+    document.getElementById("btnModalHome").addEventListener("click", () => { hideWinModal(); showView("home"); });
+    document.getElementById("btnContinue").addEventListener("click", () => { startLevel(); showView("game"); });
+    document.getElementById("btnToShop").addEventListener("click", () => { renderGachaPreview(); showView("shop"); });
+    document.getElementById("btnShopBack").addEventListener("click", () => showView("home"));
+    document.getElementById("btnBgm").addEventListener("click", () => { audio.ensure(); audio.toggleBgm(); });
+    document.getElementById("btnApplyStyle").addEventListener("click", applySelectedStyle);
+    document.getElementById("btnGacha").addEventListener("click", gacha);
+    document.getElementById("btnHint").addEventListener("click", useHint);
+    document.getElementById("btnRestart").addEventListener("click", resetLevel);
 
-    // 啟動初始化
     state.levels = generateCampaign();
     loadGame();
+    updateBgmButton();
+    document.addEventListener("pointerdown", () => {
+      if (state.bgmEnabled && !audio.bgmNodes) audio.startBgm();
+    }, { once: true });
     document.getElementById("btnRotate").disabled = true;
-    showView("home"); updateTop();
+    showView("home");
+    updateTop();
+    renderGachaPreview();
+    log("幾何大師已就緒：30 關 · 記號系統 · 隨機生成輕快配樂已啟用。");
   </script>
 </body>
 </html>
